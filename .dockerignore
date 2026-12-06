@@ -1,0 +1,13 @@
+.git
+.venv
+.env*
+.cache
+unity
+ml
+reference
+evidence
+docs
+tools
+**/__pycache__
+**/.pytest_cache
+**/*.pyc

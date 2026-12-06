@@ -1,0 +1,15 @@
+# M0 development environment. Resolved Windows versions are in setup.lock.txt.
+# This is not the production Docker dependency set.
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+numpy>=2,<3
+scipy>=1.14,<2
+scikit-learn>=1.7,<2
+matplotlib>=3.9,<4
+joblib>=1.4,<2
+SQLAlchemy>=2.0,<2.1
+PyMySQL[rsa]>=1.1,<2
+alembic>=1.13,<2
+httpx>=0.27,<1
+pytest>=8,<10
+python-dotenv>=1,<2

@@ -1,0 +1,55 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Local Docker credentials must be prepared first}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Local Docker credentials must be prepared first}
+      MYSQL_USER: ${MYSQL_USER:?Local Docker credentials must be prepared first}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Local Docker credentials must be prepared first}
+    command:
+      - --require-secure-transport=ON
+      - --ssl-ca=/runebound-tls/ca.pem
+      - --ssl-cert=/runebound-tls/server-cert.pem
+      - --ssl-key=/runebound-tls/server-key.pem
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./.cache/mysql-tls/v2:/runebound-tls:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--protocol=TCP", "--ssl-ca=/runebound-tls/ca.pem", "--ssl-mode=VERIFY_IDENTITY", "--silent"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    networks: [database]
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Local Docker credentials must be prepared first}
+      MYSQL_USER: ${MYSQL_USER:?Local Docker credentials must be prepared first}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Local Docker credentials must be prepared first}
+      MYSQL_SSL_CA: /runebound-ca/ca.pem
+      RUNEB_MAX_ROOMS: "64"
+    volumes:
+      - ./.cache/mysql-tls/v2/ca.pem:/runebound-ca/ca.pem:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 3s
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [database, loopback]
+volumes:
+  mysql_data:
+networks:
+  database:
+    internal: true
+  loopback:
+    driver: bridge

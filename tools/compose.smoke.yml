@@ -1,0 +1,5 @@
+# M0 environment smoke test only. This is not the game backend.
+services:
+  hello:
+    image: hello-world:latest
+    restart: "no"

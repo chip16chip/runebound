@@ -1,0 +1,8 @@
+# Project-local CPU training and ONNX validation, Windows/Python 3.13.
+# Torch wheel verified against the official CPU index; no CUDA installation.
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-win_amd64.whl#sha256=086f79c78c941b428410dc15f898ce2420a4580ae6983ea314692d71ce76c619
+onnx==1.23.2
+onnxruntime==1.32.0
+numpy==2.5.4
+matplotlib==3.11.2
+Pillow==13.0.0

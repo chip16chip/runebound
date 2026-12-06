@@ -1,0 +1,141 @@
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.pool import StaticPool
+from starlette.websockets import WebSocketDisconnect
+
+from backend.database import Database
+from backend.main import RoomManager,create_app
+from backend.tests.ws_helpers import websocket
+
+
+@pytest.fixture
+def client():
+    engine=create_engine("sqlite+pysqlite:///:memory:",connect_args={"check_same_thread":False},poolclass=StaticPool)
+    with TestClient(create_app(database=Database(engine))) as test_client:
+        yield test_client
+    engine.dispose()
+
+
+def pair(client,room="TEST1"):
+    return websocket(client,f"/ws/{room}?role=def"),websocket(client,f"/ws/{room}?role=att")
+
+
+def test_ready_duplicate_role_relay_and_left(client):
+    defense,attack=pair(client)
+    with defense as defender:
+        with attack as attacker:
+            assert defender.receive_json()=={"t":"ready"}
+            assert attacker.receive_json()=={"t":"ready"}
+            with websocket(client,"/ws/TEST1?role=def") as duplicate:
+                assert duplicate.receive_json()=={"t":"full"}
+            spawn={"t":"spawn","type":0,"x":0.5,"y":0.1}
+            attacker.send_json(spawn)
+            assert defender.receive_json()==spawn
+            state={"t":"state","hp":100,"score":0,"left":119.5,"m":[[1,0,0.5,0.1,26,26,22/720]]}
+            defender.send_json(state)
+            assert attacker.receive_json()==state
+            shot={"t":"shot","shape":[[[-0.1,-0.1],[0.1,0.1]]],"color":"#77dfea","x":0.5,"y":0.1}
+            defender.send_json(shot)
+            assert attacker.receive_json()==shot
+            defender.send_json({"t":"end","win":True})
+            assert attacker.receive_json()=={"t":"end","win":True}
+        assert defender.receive_json()=={"t":"left"}
+    assert not client.app.state.room_manager.rooms
+
+
+@pytest.mark.parametrize("url",["/ws/invalid.room?role=def","/ws/ROOM?role=invalid","/ws/TOOLONGROOM123?role=def"])
+def test_invalid_join_does_not_allocate_rooms(client,url):
+    with websocket(client,url) as socket:
+        assert socket.receive_json()=={"t":"full"}
+    assert not client.app.state.room_manager.rooms
+
+
+@pytest.mark.parametrize("message",[
+    {"t":"spawn","type":1,"x":0.5,"y":0.1},
+    {"t":"spawn","type":False,"x":0.5,"y":0.1},
+    {"t":"spawn","type":0,"x":0.5,"y":0.46},
+    {"t":"spawn","type":0,"x":"0.5","y":0.1},
+    {"t":"state","hp":100,"score":0,"left":100,"m":[]},
+])
+def test_attacker_rejects_invalid_or_wrong_role_messages(client,message):
+    defense,attack=pair(client)
+    with defense as defender,attack as attacker:
+        defender.receive_json(); attacker.receive_json()
+        attacker.send_json(message)
+        with pytest.raises(WebSocketDisconnect) as error: attacker.receive_json()
+        assert error.value.code==1008
+        assert defender.receive_json()=={"t":"left"}
+
+
+def test_energy_is_checked_on_server(client):
+    defense,attack=pair(client)
+    with defense as defender,attack as attacker:
+        defender.receive_json(); attacker.receive_json()
+        for _ in range(5):
+            attacker.send_json({"t":"spawn","type":0,"x":0.5,"y":0.1})
+            assert defender.receive_json()["t"]=="spawn"
+        attacker.send_json({"t":"spawn","type":0,"x":0.5,"y":0.1})
+        with pytest.raises(WebSocketDisconnect) as error: attacker.receive_json()
+        assert error.value.code==1008
+
+
+def test_energy_regenerates_with_room_clock():
+    from backend.main import Room,Spawn
+    clock=[0.0]
+    manager=RoomManager(clock=lambda:clock[0])
+    room=Room(started=True)
+    message=Spawn(t="spawn",type=9,x=0.5,y=0.1)
+    assert manager.accept_message(room,"att",message)
+    with pytest.raises(ValueError): manager.accept_message(room,"att",message)
+    clock[0]=4
+    assert manager.accept_message(room,"att",message)
+
+
+def test_room_limit(client):
+    client.app.state.room_manager.maximum=1
+    with websocket(client,"/ws/FIRST?role=def"):
+        with websocket(client,"/ws/SECOND?role=att") as socket:
+            assert socket.receive_json()=={"t":"full"}
+
+
+def test_api_validation_idempotency_conflict_and_latest_twenty(client):
+    payload={"id":str(uuid4()),"room":"TEST1","mode":"multiplayer","winner":"def","score":25,"wave":1,"gate_hp":100,"duration_s":120.1}
+    assert client.post("/api/runs",json=payload).status_code==201
+    duplicate=client.post("/api/runs",json=payload)
+    assert duplicate.status_code==200 and duplicate.json()["created"] is False
+    assert client.post("/api/runs",json={**payload,"score":99}).status_code==409
+    assert client.post("/api/runs",json={**payload,"gate_hp":101}).status_code==422
+    for score in range(21):
+        assert client.post("/api/runs",json={**payload,"id":str(uuid4()),"score":score}).status_code==201
+    assert len(client.get("/api/runs").json()["runs"])==20
+
+
+def test_database_unavailable_does_not_break_rooms():
+    with TestClient(create_app(database=Database())) as client:
+        payload={"id":str(uuid4()),"mode":"offline","winner":"def","score":0,"wave":1,"gate_hp":100,"duration_s":1.0}
+        assert client.post("/api/runs",json=payload).status_code==503
+        assert client.get("/api/runs").status_code==503
+        assert client.get("/health").json()["ok"] is True
+        defense,attack=pair(client)
+        with defense as defender,attack as attacker:
+            assert defender.receive_json()=={"t":"ready"}
+            assert attacker.receive_json()=={"t":"ready"}
+
+
+def test_server_closes_idle_websocket_after_configured_timeout():
+    with TestClient(create_app(database=Database(),receive_timeout=0.05)) as client:
+        with websocket(client,"/ws/IDLE?role=def") as socket:
+            with pytest.raises(WebSocketDisconnect) as error:
+                socket.receive_json()
+            assert error.value.code==1001
+    assert not client.app.state.room_manager.rooms
+
+
+def test_client_websocket_wait_has_deadline(client):
+    # A lone defender gets no ready message. The test client must fail promptly.
+    with websocket(client,"/ws/WAIT?role=def",timeout=0.05) as socket:
+        with pytest.raises(TimeoutError):
+            socket.receive_json()

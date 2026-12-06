@@ -1,0 +1,24 @@
+{
+  "recorded_on": "2026-11-06",
+  "timezone": "Asia/Saigon",
+  "unity": {
+    "editor_version": "6000.6.3f1",
+    "reuse_existing_project": true,
+    "play_stop_confirmed": true,
+    "verification_source": "user_report",
+    "note": "User reports Play/Stop runs normally without errors; no direct automated Play validation claimed."
+  },
+  "database": {
+    "engine": "mysql",
+    "use_existing_server": true,
+    "use_local_postgresql": false,
+    "selection_source": "explicit_user_choice",
+    "schema": "runebound_dev",
+    "local_connection_verified": true,
+    "verification_source": "MySQL-Environment.py verify: authentication and insert/read/rollback PASS"
+  },
+  "android": {
+    "model": "POCO X4 GT",
+    "device_connection_deferred_by_user": true
+  }
+}
