@@ -1,0 +1,9 @@
+# Opt-in development proposal only. Never loaded by the default Compose command.
+# Approval is required before using this file to expose the backend to the LAN.
+services:
+  backend:
+    ports: !override
+      - target: 8000
+        published: "8000"
+        host_ip: "${RUNEB_LAN_IP:?Use the approved private Wi-Fi IPv4 address}"
+        protocol: tcp
