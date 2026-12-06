@@ -1,0 +1,5 @@
+<linker>
+  <!-- ARCore runtime initializers register the managed session/plane/camera
+       descriptors. Native ARCore libraries alone do not register these types. -->
+  <assembly fullname="Unity.XR.ARCore" preserve="all" />
+</linker>

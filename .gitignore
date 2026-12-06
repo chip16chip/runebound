@@ -65,6 +65,7 @@ service-account*.json
 *.sqlite3
 backups/
 evidence/local/
+Runebound-Day1-Log.txt
 
 # OS
 .DS_Store

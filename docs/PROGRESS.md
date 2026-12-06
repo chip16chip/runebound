@@ -156,3 +156,35 @@ git commit -m "feat: add Day 1 backend, MySQL TLS and AR lab"
 ```
 
 Không thêm `.env.docker.local`, `.env.mysql.local`, `.cache`, `.venv`, `evidence/local` hoặc build output. Các commit tách nhỏ theo từng mục được đề xuất trong các báo cáo chi tiết. Ngày 1 chưa nghiệm thu đầy đủ cho tới khi các bài thử Unity multiplayer và thiết bị thật hoàn tất.
+
+## Checkpoint sửa lỗi thiết bị Ngày 1 — 06/12/2026
+
+Lượt này chỉ dùng CLI và Unity MCP. Base Git hiện có là `032636b`; chưa stage hoặc commit bản sửa. Không phát triển gameplay Ngày 2.
+
+Người dùng đã thử APK cũ trên POCO X4 GT / Android 13: deployment/runtime/fallback đạt; ONNX đủ 6 lớp có 10/10 prediction và parity PASS, max error 2.86102295E-06. AR initialization lỗi, sân magenta và Enhanced Touch exception đã có bằng chứng trong log UTF-16 gốc. Những kết quả cũ này không được dùng làm PASS cho APK mới.
+
+| Mục | Trạng thái hiện tại | Bằng chứng / giới hạn |
+| --- | --- | --- |
+| ARCore registration và thứ tự khởi tạo | Đạt về code/artifact; chờ thiết bị | APK mới có 11 callback ARCore, APK cũ 0; thêm link.xml, XR manual trước availability, log state/loader/permission và fallback có lý do |
+| Input System / Enhanced Touch | Đạt cấu hình và lifecycle test; chờ thiết bị | Dynamic Input; App UI EditorOnly, callback player giảm 3→0; hotplug/Enable/Disable đạt trong Editor. Click UI giả lập chưa xác nhận, không ghi PASS |
+| Rendering | Đạt Editor; chờ AR/fallback trên POCO | Gán URP Mobile thay Built-in, dùng URP Unlit; sân xanh/cổng vàng. Ảnh composited Portrait/Landscape đạt; 5/5 nút trong viewport |
+| ONNX hồi quy | Đạt Editor, 6/6 | Giữ model/bitmap/preprocessing/inference/training script; max logit error 2.86102295E-06; APK mới chưa chạy trên POCO |
+| Automated tests | Đạt | 11 passed, 0 failed/skipped trong 1,657 giây; Console lượt Play cuối có 0 error |
+| Build APK mới | Đạt | Succeeded, 0 errors, 354 warnings; hoàn tất 13:29:06, 1.311,19 giây; IL2CPP ARM64 |
+| APK integrity/signature | Đạt | 54.328.543 byte / 51,81 MiB; ZIP CRC đạt; APK v2 signature đạt; CAMERA + ARCore Optional, SDK 26/36 |
+| AssetPackManager / Low Memory | Đã phân tích log cũ; chờ bản sửa trên máy | App cũ tiếp tục chạy 10 lượt ONNX sau AssetPackManager exception; lowmemorykiller dừng app nền, không thấy kill PID Unity 22718. Không kết luận hết rủi ro RAM |
+| Kiểm thử thiết bị bản sửa | Chưa kiểm tra | ADB không có thiết bị ở lượt kiểm tra; chưa tự cài APK hay đánh dấu AR PASS |
+
+APK bàn giao: `C:\Users\Bao\Downloads\runebound\builds\Android\Runebound-Day1-Fix.apk`.
+
+SHA-256: `09f66621565191b78424ac889fd5cd63ea0b2ddf7688a9dc3370db97623b1c8e`.
+
+RCA, danh sách file/cấu hình và commit đề xuất: `14_DAY1_DEVICE_FIX_RCA.md`. Cách cài giữ dữ liệu, thử quyền camera/plane/anchor/input/render/xoay/ONNX và thu log: `15_DAY1_DEVICE_RETEST.md`.
+
+Bằng chứng cục bộ: `evidence/local/day1-fix-latest-build-report.json`, `day1-fix-build-warnings.json`, `day1-fix-editor-tests-isolated.json`, `apk-device-fix-20261206T080352257833Z.json`; ảnh tại `unity/Logs/Day1Fix/`. Metadata APK cũ FAIL và APK sửa PASS cùng một công cụ kiểm tra. Job MCP hết hạn sau phiên Editor mới được xử lý bằng BuildReport lưu trên đĩa và artifact thực.
+
+Đã bảo toàn reference, HTML cũ, log thiết bị gốc và 28 file backend/model/pipeline/package có hash đối chiếu. Không nâng package, cài phần mềm, dùng Administrator, mở firewall/tunnel/cổng public, tạo cloud hoặc thay credential. Một lần đọc log Unity chung có token đăng nhập trong đầu ra công cụ đã được báo với người dùng; token không được dùng hoặc chép vào tài liệu, và các lần đọc sau chỉ trích dòng build/compile đã lọc.
+
+Lỗi compile tạm CS0200 khi triển khai đã sửa; test clone không còn ghi trạng thái ONNX vào scene đóng gói. Ảnh async thiếu/cắt UI được kiểm tra lại bằng ảnh composited cuối frame. Cảnh báo shader/package còn lại đã ghi rõ; không che exception để giả lập thành công.
+
+Commit đề xuất: `fix: repair Day 1 ARCore startup, input and rendering`. Chưa chạy git add/commit/push. Ngày 1 vẫn chưa nghiệm thu AR thật hoặc Unity multiplayer; cần bằng chứng thử APK sửa trên POCO theo báo cáo 15.

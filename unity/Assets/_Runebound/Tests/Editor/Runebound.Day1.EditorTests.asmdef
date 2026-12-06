@@ -1,0 +1,6 @@
+{
+  "name": "Runebound.Day1.EditorTests",
+  "references": ["Unity.InputSystem", "UnityEngine.UI", "Unity.XR.Management", "Unity.XR.Management.Editor", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -10,5 +10,6 @@ EditorBuildSettings:
     guid: e561fcaec88f6d243bca34d7db3f0aef
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 3821a11d52cba3c47ae819b2e0fcda1f, type: 2}
-    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+    com.unity.dt.app-ui: {fileID: 11400000, guid: fbb9911c2aa805547acd77d1334a1afa, type: 2}
+    com.unity.input.settings: {fileID: 11400000, guid: 95e48045a54f1ef4ea3583bb16ca47bf, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: f8879cf9ec2017149919963cd1ec411f, type: 2}

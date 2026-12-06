@@ -170,8 +170,12 @@ namespace Runebound.Editor
             if(!perTarget.HasSettingsForBuildTarget(BuildTargetGroup.Android)) perTarget.CreateDefaultSettingsForBuildTarget(BuildTargetGroup.Android);
             if(!perTarget.HasManagerSettingsForBuildTarget(BuildTargetGroup.Android)) perTarget.CreateDefaultManagerSettingsForBuildTarget(BuildTargetGroup.Android);
             var settings=perTarget.SettingsForBuildTarget(BuildTargetGroup.Android);
-            settings.InitManagerOnStart=true;
+            // ArenaPlacementController owns XR initialization, after registration
+            // and graphics are ready, and before the availability check.
+            settings.InitManagerOnStart=false;
             var manager=perTarget.ManagerSettingsForBuildTarget(BuildTargetGroup.Android);
+            manager.automaticLoading=false;
+            manager.automaticRunning=false;
             if(!XRPackageMetadataStore.AssignLoader(manager,"UnityEngine.XR.ARCore.ARCoreLoader",BuildTargetGroup.Android))
                 throw new InvalidOperationException("ARCore loader could not be assigned.");
             var arcore=ARCoreSettings.GetOrCreateSettings();
@@ -205,6 +209,46 @@ namespace Runebound.Editor
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{GraphicsDeviceType.OpenGLES3});
             PlayerSettings.insecureHttpOption=InsecureHttpOption.DevelopmentOnly;
+            var mobilePipeline=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+            if(mobilePipeline==null) throw new InvalidOperationException("Missing Mobile URP asset.");
+            GraphicsSettings.defaultRenderPipeline=mobilePipeline;
+            foreach(var name in new[]{"Arena","Gate","DetectedPlane"})
+            {
+                var material=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Art/"+name+".mat");
+                if(material==null) continue;
+                var color=material.GetColor("_BaseColor");
+                material.shader=Shader.Find("Universal Render Pipeline/Unlit");
+                material.SetColor("_BaseColor",color);
+                EditorUtility.SetDirty(material);
+            }
+            // Existing null quality overrides inherit this pipeline on Android/PC.
+            var inputSettings=AssetDatabase.LoadAssetAtPath<InputSettings>("Assets/Settings/Runebound_InputSettings.asset");
+            if(inputSettings==null)
+            {
+                inputSettings=ScriptableObject.CreateInstance<InputSettings>();
+                AssetDatabase.CreateAsset(inputSettings,"Assets/Settings/Runebound_InputSettings.asset");
+            }
+            inputSettings.updateMode=InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+            InputSystem.settings=inputSettings;
+            EditorBuildSettings.AddConfigObject("com.unity.input.settings",inputSettings,true);
+            EditorUtility.SetDirty(inputSettings);
+            // App UI is an Inference *Editor* dependency. The lab uses uGUI, not
+            // App UI gestures. Its supported editorOnly option avoids its early
+            // EnhancedTouch.Enable racing InputSystem's global touch reset.
+            var appSettings=AssetDatabase.LoadAssetAtPath<Unity.AppUI.Core.AppUISettings>("Assets/Settings/Runebound_AppUISettings.asset");
+            if(appSettings==null)
+            {
+                appSettings=ScriptableObject.CreateInstance<Unity.AppUI.Core.AppUISettings>();
+                AssetDatabase.CreateAsset(appSettings,"Assets/Settings/Runebound_AppUISettings.asset");
+            }
+            appSettings.editorOnly=true;
+            appSettings.autoOverrideAndroidManifest=false;
+            appSettings.includeShadersInPlayerBuild=false;
+            EditorUtility.SetDirty(appSettings);
+            EditorBuildSettings.AddConfigObject("com.unity.dt.app-ui",appSettings,true);
+            var symbols=PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android).Split(';').Where(value=>!string.IsNullOrEmpty(value)).ToList();
+            if(!symbols.Contains("APP_UI_EDITOR_ONLY")) symbols.Add("APP_UI_EDITOR_ONLY");
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android,string.Join(";",symbols));
             EditorUserBuildSettings.buildAppBundle=false;
             var playerSettings=new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
             var handler=playerSettings.FindProperty("activeInputHandler");
@@ -213,6 +257,29 @@ namespace Runebound.Editor
             Environment.SetEnvironmentVariable("GRADLE_USER_HOME",Path.Combine(repo,".cache/gradle"));
             Environment.SetEnvironmentVariable("ANDROID_USER_HOME",Path.Combine(repo,".cache/android"));
             AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Runebound/Day 1/Apply Device Fixes")]
+        public static void ApplyDeviceFixes()
+        {
+            if(EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play Mode before applying saved fixes.");
+            var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if(scene.path!=ScenePath || scene.isDirty) throw new InvalidOperationException("Open the saved Day1Lab scene before applying fixes.");
+            ConfigureProject();
+            var canvas=UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            if(canvas==null) throw new InvalidOperationException("Day1 canvas missing.");
+            var layout=canvas.GetComponent<Runebound.UI.Day1ResponsiveUI>();
+            if(layout==null) layout=canvas.gameObject.AddComponent<Runebound.UI.Day1ResponsiveUI>();
+            layout.ApplyLayout();
+            var controls=UnityEngine.Object.FindAnyObjectByType<Day1LabRunner>();
+            if(controls.GetComponent<Day1DeviceDiagnostics>()==null) controls.gameObject.AddComponent<Day1DeviceDiagnostics>();
+            controls.modelProbe.statusText.text="Model thật: chọn Thử ONNX để chạy một ảnh test 28×28.";
+            controls.modelProbe.inputPreview.texture=null;
+            controls.GetComponent<ArenaPlacementController>().statusText.text="Đang khởi tạo...";
+            EditorSceneManager.MarkSceneDirty(scene);
+            if(!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save device fixes.");
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Runebound.Build] device_fixes_configured URP=Mobile input=Dynamic AppUI=EditorOnly XR=Manual");
         }
 
         static void EnsureFolders()
@@ -229,8 +296,8 @@ namespace Runebound.Editor
             var path=Root+"/Art/"+name+".mat";
             var existing=AssetDatabase.LoadAssetAtPath<Material>(path);
             if(existing!=null) return existing;
-            var shader=Shader.Find("Universal Render Pipeline/Lit");
-            if(shader==null) throw new InvalidOperationException("URP Lit shader not available.");
+            var shader=Shader.Find("Universal Render Pipeline/Unlit");
+            if(shader==null) throw new InvalidOperationException("URP Unlit shader not available.");
             var material=new Material(shader){name=name,color=color};
             AssetDatabase.CreateAsset(material,path);
             return material;
