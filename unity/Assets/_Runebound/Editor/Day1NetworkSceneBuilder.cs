@@ -38,7 +38,7 @@ namespace Runebound.Editor
             var canvas = new GameObject("Network Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvas.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = 1;
             Label(canvas.transform, "Title", "RUNEBOUND • Day 1 Network Lab", 16, -12, 1248, 36, 26);
             Label(canvas.transform, "Description", "Kiểm chứng phòng và đồng bộ dữ liệu; chưa phải bản gameplay hoàn chỉnh.", 16, -48, 1248, 26, 18);
             lab.serverInput = Input(canvas.transform, "Server", "ws://127.0.0.1:8000", 16, -84, 450);

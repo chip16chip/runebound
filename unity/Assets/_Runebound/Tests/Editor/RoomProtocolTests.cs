@@ -53,6 +53,17 @@ namespace Runebound.Tests
             Assert.Catch(() => Call("Parse", "{\"t\":\"ready\"}{\"t\":\"left\"}"));
         }
 
+        [Test]
+        public void ShotComparisonAcceptsServerIntegerToFloatNormalizationOnly()
+        {
+            const string original = "{\"t\":\"shot\",\"shape\":[[[-0.125,0],[0.125,0]]],\"color\":\"#77dfea\",\"x\":0.7,\"y\":0.2}";
+            var normalized = original.Replace(",0]", ",0.0]");
+            Assert.That((bool)Call("EquivalentShot", normalized, original), Is.True);
+            Assert.That((bool)Call("EquivalentShot", normalized.Replace("0.125", "0.126"), original), Is.False);
+            Assert.That((bool)Call("EquivalentShot", normalized.Replace("#77dfea", "#ffe3a1"), original), Is.False);
+            Assert.That((bool)Call("EquivalentShot", normalized.Replace("\"x\":0.7", "\"x\":0.6"), original), Is.False);
+        }
+
         [TestCase("ws://127.0.0.1:8000")]
         [TestCase("ws://192.168.1.10:8000")]
         [TestCase("ws://10.1.2.3:8000")]

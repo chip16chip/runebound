@@ -59,3 +59,24 @@ $appPid = (& $adb shell pidof -s com.runebound.sketchdefense).Trim()
 Ctrl+C khi kết thúc. Nếu app khởi động lại, PID đổi: chạy lại lệnh lấy PID và dùng tên file mới để giữ log cũ. Unity log không thay log crash hệ thống; khi crash, lưu thêm báo cáo bằng Android Logcat và lọc thông tin riêng tư trước khi chia sẻ.
 
 Gửi kết quả từng tiêu chí **PASS / FAIL / chưa kiểm tra**, log/ảnh và SHA APK đã cài. AR chỉ được ghi PASS khi có bằng chứng camera/plane/anchor trên thiết bị thật.
+
+## Kết quả kiểm thử thiết bị — 06/12/2026, 23:27–23:35 (Asia/Saigon)
+
+Thiết bị: POCO X4 GT (model 22041216G, `xaga_global`), qua USB. Đã cài đè `Runebound-Day1-Fix.apk` bằng `adb install -r` (Success, giữ dữ liệu), SHA-256 APK trên đĩa `09f66621565191b78424ac889fd5cd63ea0b2ddf7688a9dc3370db97623b1c8e`, khởi động lạnh sau `am force-stop`.
+
+Log: `evidence/local/Runebound-Day1-Fix-Device-Log-20261206.txt` — 2.317 dòng, 288.327 byte, SHA-256 `df81ecd7c4691eaf049beef5372b29dbba0ea1542da1697be87b433b6d283dac`. Bộ lọc `Unity:V AndroidRuntime:E DEBUG:V libc:F ActivityManager:W`, bắt từ lúc cài tới 23:35:10. Hai PID app: 6796 (lượt đầu) và 12868 (sau khi người dùng thu hồi quyền Camera — Android tự kết thúc tiến trình, không phải crash).
+
+| Task | Người dùng | Bằng chứng log | Kết luận |
+| --- | --- | --- | --- |
+| 1. ARCore/camera | PASS | `xr_initialized loader=ARCoreLoader session=ARCore-Session`; CheckingAvailability → Ready → SessionInitializing → SessionTracking; `anchor_placed tracking=Tracking` 5 lần; `fallback_reason=camera_permission_denied` + `fallback_3d_ready`, sau đó bật lại quyền và vào AR lại được. Có các trạng thái tạm InsufficientFeatures/InsufficientLight rồi trở lại SessionTracking | **PASS** |
+| 2. Input/UI | PASS | Không có InputUpdateType.None, exception EnhancedTouch/Finger, onDeviceChange hay exception của app. Background/foreground không có dòng log riêng: dựa trên xác nhận người dùng | **PASS** |
+| 3. Rendering/xoay | PASS | ArenaBoard và Gate dùng URP/Unlit `supported=True` (OpenGLES3); layout ghi cả portrait 1080×2460 và landscape 2460×1080 với safe area tính lại theo hướng. Màu sân/cổng và không magenta theo quan sát người dùng | **PASS** |
+| 4. ONNX/bộ nhớ | PASS | Đủ 6 lớp circle/lightning/star/sword/crown/dragon dự đoán đúng, parity=True, max_logit_error lớn nhất 2,86e-6 (< 0,001); lặp thêm vòng 2; 3 lần `saved_input` PNG. Không crash/ANR/FATAL | **PASS (ONNX); bền bỉ một phần** |
+
+Giới hạn và quan sát:
+
+- Phiên chạy liên tục khoảng **7 phút** (23:27:56–23:35:10), chưa đủ mốc ~10 phút của Task 4. Người dùng chọn ghi nhận luôn; không suy ra độ ổn định dài hơn.
+- `[Runebound.Device] low_memory` xuất hiện 48 lần. Cùng thời điểm ActivityManager khởi động lại dịch vụ của ứng dụng khác do mem-pressure, tức máy đang chịu áp lực RAM toàn hệ thống. Bộ nhớ Unity allocated nằm trong khoảng 61,7–71,5 MB, không có xu hướng tăng dần; PSS app đo bằng dumpsys lúc 23:33 ≈ 565 MiB. Ghi là quan sát, không phải lỗi.
+- AssetPackManager ClassNotFoundException xuất hiện ở mỗi lần khởi động (known issue P3, báo cáo 18); app tiếp tục bình thường.
+
+**Kết luận: APK AR Fix PASS nghiệm thu AR/device trên POCO X4 GT** (Task 1–4, bài chạy bền 7 phút). Không sửa source, APK, Manifest hay cấu hình trong lượt này.

@@ -66,7 +66,7 @@ namespace Runebound.Net
                     && m[0][4].Value<int>() == 23 && m[1][4].Value<int>() == 227
                     && Math.Abs(m[0][6].Value<double>() - 22.0 / 720) < .0001 && Math.Abs(m[1][6].Value<double>() - 71.0 / 720) < .0001;
             }
-            if (kind == "received_shot") shapeReceived = JToken.DeepEquals(packet, Day1NetworkLab.SampleShot());
+            if (kind == "received_shot") shapeReceived = RoomProtocol.EquivalentShot(packet.ToString(Formatting.None), Day1NetworkLab.SampleShot().ToString(Formatting.None));
         }
 
         async void Update()

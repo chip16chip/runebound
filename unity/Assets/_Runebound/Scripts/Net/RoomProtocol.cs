@@ -40,6 +40,25 @@ namespace Runebound.Net
 
         public static Vector3 WorldPosition(float x, float y) => new Vector3((x - .5f) * .6f, .035f, (.5f - y) * .9f);
 
+        public static bool EquivalentShot(string receivedJson, string expectedJson)
+        {
+            var received = Parse(receivedJson); var expected = Parse(expectedJson);
+            if (received.Value<string>("t") != "shot" || expected.Value<string>("t") != "shot") return false;
+            if (received.Value<string>("color") != expected.Value<string>("color")) return false;
+            if (received.Value<double>("x") != expected.Value<double>("x") || received.Value<double>("y") != expected.Value<double>("y")) return false;
+            var a = (JArray)received["shape"]; var b = (JArray)expected["shape"];
+            if (a.Count != b.Count) return false;
+            for (var stroke = 0; stroke < a.Count; stroke++)
+            {
+                if (((JArray)a[stroke]).Count != ((JArray)b[stroke]).Count) return false;
+                for (var point = 0; point < ((JArray)a[stroke]).Count; point++)
+                    for (var axis = 0; axis < 2; axis++)
+                        if (a[stroke][point][axis].Value<double>() != b[stroke][point][axis].Value<double>()) return false;
+            }
+            // JSON numbers have the same value when Pydantic canonicalizes 0 to 0.0.
+            return true;
+        }
+
         public static JObject Parse(string json)
         {
             if (System.Text.Encoding.UTF8.GetByteCount(json) > 65536) throw new FormatException("Message quá lớn.");
