@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+
+namespace Runebound.Gameplay
+{
+    /// <summary>A 2D point in drawing space. Y grows downward, like the reference canvas.</summary>
+    public readonly struct Vec2
+    {
+        public readonly float X, Y;
+        public Vec2(float x, float y) { X = x; Y = y; }
+    }
+
+    public enum Role { Defender, Attacker }
+    public enum Difficulty { Easy, Hard }
+
+    public sealed class MonsterKind
+    {
+        public readonly string Name; public readonly float Hp; public readonly float SpeedPx; public readonly string Color;
+        public MonsterKind(string name, float hp, float speedPx, string color) { Name = name; Hp = hp; SpeedPx = speedPx; Color = color; }
+    }
+
+    public sealed class RuneKind
+    {
+        public readonly string Id; public readonly string Name; public readonly int Level; public readonly Vec2[] Template;
+        public RuneKind(string id, string name, int level, Vec2[] template) { Id = id; Name = name; Level = level; Template = template; }
+    }
+
+    public readonly struct Modifiers
+    {
+        public readonly float Hp, Speed, Gap;
+        public Modifiers(float hp, float speed, float gap) { Hp = hp; Speed = speed; Gap = gap; }
+    }
+
+    /// <summary>
+    /// Rules ported from reference/static/index.html. Positions are normalized: x in field widths,
+    /// y in field heights from the top edge. Pixel speeds use the approved 720 px reference height.
+    /// </summary>
+    public static class GameRules
+    {
+        public const int Waves = 10;
+        public const float ReferenceHeight = 720f;
+        public const float GateY = 0.74f;
+        public const float SpawnY = -50f / ReferenceHeight;
+        public const float MaxSummonY = 0.45f;
+        public const float MinSummonX = 0.08f, MaxSummonX = 0.92f;
+        public const float DuelSeconds = 120f;
+        public const float MaxEnergy = 10f;
+        public const float EnergyPerSecond = 1.1f;
+        public const float WaveHeal = 12f;
+        public const float ProjectileLife = 0.52f;
+        public const float RecognitionThreshold = 0.7f;
+        public const int MinShotPoints = 5;
+
+        public static readonly int[] Picks = { 0, 2, 3, 6, 9 };
+
+        public static readonly MonsterKind[] Monsters =
+        {
+            new MonsterKind("Bé Bông", 26, 22, "#e6a9ec"),
+            new MonsterKind("Mầm Mây", 35, 26, "#92e5bf"),
+            new MonsterKind("Bí Ngô", 44, 31, "#ffbd74"),
+            new MonsterKind("Mèo Bóng", 55, 37, "#9db6fb"),
+            new MonsterKind("Sứa Sao", 70, 43, "#a2e9f4"),
+            new MonsterKind("Cáo Lửa", 85, 48, "#ff9b8e"),
+            new MonsterKind("Tinh Linh", 105, 53, "#bba9ff"),
+            new MonsterKind("Nấm Khổng Lồ", 125, 59, "#f2c77d"),
+            new MonsterKind("Rồng Con", 155, 66, "#f68f9b"),
+            new MonsterKind("Vua Kẹo", 230, 71, "#ffd08a"),
+        };
+
+        /// <summary>Model label order; circle replaces the reference heart.</summary>
+        public static readonly RuneKind[] Runes =
+        {
+            new RuneKind("circle", "Vòng tròn", 2, Circle()),
+            new RuneKind("lightning", "Tia chớp", 1, P(.2f,.1f, .7f,.1f, .38f,.55f, .8f,.55f, .25f,.95f)),
+            new RuneKind("star", "Ngôi sao", 3, Star()),
+            new RuneKind("sword", "Kiếm", 3, P(.5f,.04f, .62f,.57f, .5f,.7f, .38f,.57f, .5f,.04f, .5f,.7f, .5f,.95f, .35f,.76f, .65f,.76f)),
+            new RuneKind("crown", "Vương miện", 4, P(.12f,.3f, .25f,.7f, .5f,.33f, .75f,.7f, .88f,.3f, .88f,.84f, .12f,.84f, .12f,.3f)),
+            new RuneKind("dragon", "Rồng", 5, P(.1f,.75f, .2f,.45f, .4f,.6f, .42f,.24f, .55f,.48f, .72f,.18f, .88f,.35f, .7f,.38f, .86f,.62f, .6f,.7f, .5f,.94f, .3f,.74f, .1f,.75f)),
+        };
+
+        public static int Cost(int tier) => 2 + tier / 2;
+
+        public static Modifiers Mod(bool duel, Difficulty difficulty)
+        {
+            if (duel) return new Modifiers(1f, 1f, 1f);
+            return difficulty == Difficulty.Hard ? new Modifiers(1.25f, 1.2f, 0.75f) : new Modifiers(0.8f, 0.75f, 1.15f);
+        }
+
+        public static int SpawnCount(int wave) => 2 + wave;
+        public static float SpawnGap(int wave, Modifiers mod) => Math.Max(0.5f, 1.8f - wave * 0.09f) * mod.Gap;
+        public static int SpawnTier(int wave, double random01) => Math.Min(9, (int)Math.Floor((wave - 1) * 0.96 + random01 * 2));
+        public static float MonsterHp(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].Hp * (1 + (duel ? 0 : wave - 1) * 0.09f) * mod.Hp;
+        /// <summary>Speed in field heights per second.</summary>
+        public static float MonsterSpeed(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].SpeedPx * (1 + (duel ? 0 : wave - 1) * 0.055f) * mod.Speed / ReferenceHeight;
+        public static float GateDamage(bool duel, int tier) => duel ? 8 + tier * 2 : 12;
+        public static int KillScore(int wave) => 20 + wave * 5;
+
+        /// <summary>Reference complexity: path length over bounding diagonal, sharp turns and stroke count, clamped to [0,1].</summary>
+        public static float Complexity(IReadOnlyList<IReadOnlyList<Vec2>> strokes)
+        {
+            if (strokes == null || strokes.Count == 0) return 0;
+            double length = 0; var turns = 0;
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            var any = false;
+            foreach (var stroke in strokes)
+            {
+                for (var i = 0; i < stroke.Count; i++)
+                {
+                    var p = stroke[i]; any = true;
+                    minX = Math.Min(minX, p.X); maxX = Math.Max(maxX, p.X); minY = Math.Min(minY, p.Y); maxY = Math.Max(maxY, p.Y);
+                    if (i > 0) length += Hypot(p.X - stroke[i - 1].X, p.Y - stroke[i - 1].Y);
+                }
+                for (var i = 2; i < stroke.Count; i += 3)
+                {
+                    Vec2 a = stroke[i - 2], b = stroke[i - 1], c = stroke[i];
+                    double ax = b.X - a.X, ay = b.Y - a.Y, bx = c.X - b.X, by = c.Y - b.Y;
+                    var cross = Math.Abs(ax * by - ay * bx);
+                    var den = Hypot(ax, ay) * Hypot(bx, by);
+                    if (den > 0 && cross / den > 0.32) turns++;
+                }
+            }
+            if (!any) return 0;
+            var diag = Hypot(maxX - minX, maxY - minY);
+            if (diag == 0) diag = 1;
+            var ratio = length / diag;
+            return (float)Math.Min(1, Math.Max(0, (ratio - 1) * 0.19 + turns * 0.035 + (strokes.Count - 1) * 0.065));
+        }
+
+        /// <summary>
+        /// Reference formula round(14 + 30c + 18·bonus). The k-NN vote quality is replaced by the CNN
+        /// softmax probability, and only labels at or above the 0.7 threshold count as recognized.
+        /// </summary>
+        public static int Damage(float complexity, int runeIndex, float probability)
+        {
+            var bonus = 0f;
+            if (IsRecognized(runeIndex, probability))
+                bonus = Math.Min(1.5f, Runes[runeIndex].Level * 0.22f) * Math.Min(1f, probability);
+            return (int)Math.Round(14 + 30 * complexity + 18 * bonus, MidpointRounding.AwayFromZero);
+        }
+
+        public static bool IsRecognized(int runeIndex, float probability) =>
+            runeIndex >= 0 && runeIndex < Runes.Length && probability >= RecognitionThreshold;
+
+        /// <summary>Center strokes and scale the larger side to 1, as the reference projectile shape.</summary>
+        public static Vec2[][] NormalizeStrokes(IReadOnlyList<IReadOnlyList<Vec2>> strokes)
+        {
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            foreach (var s in strokes) foreach (var p in s)
+            { minX = Math.Min(minX, p.X); maxX = Math.Max(maxX, p.X); minY = Math.Min(minY, p.Y); maxY = Math.Max(maxY, p.Y); }
+            var size = Math.Max(Math.Max(maxX - minX, maxY - minY), 1f);
+            float cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+            var result = new Vec2[strokes.Count][];
+            for (var i = 0; i < strokes.Count; i++)
+            {
+                result[i] = new Vec2[strokes[i].Count];
+                for (var j = 0; j < strokes[i].Count; j++) result[i][j] = new Vec2((strokes[i][j].X - cx) / size, (strokes[i][j].Y - cy) / size);
+            }
+            return result;
+        }
+
+        static double Hypot(double x, double y) => Math.Sqrt(x * x + y * y);
+
+        static Vec2[] P(params float[] xy)
+        {
+            var result = new Vec2[xy.Length / 2];
+            for (var i = 0; i < result.Length; i++) result[i] = new Vec2(xy[2 * i], xy[2 * i + 1]);
+            return result;
+        }
+
+        static Vec2[] Circle()
+        {
+            var result = new Vec2[41];
+            for (var i = 0; i < result.Length; i++)
+            {
+                var a = i / 40.0 * Math.PI * 2;
+                result[i] = new Vec2(0.5f + 0.4f * (float)Math.Cos(a), 0.5f + 0.4f * (float)Math.Sin(a));
+            }
+            return result;
+        }
+
+        static Vec2[] Star()
+        {
+            var result = new Vec2[11];
+            for (var i = 0; i < result.Length; i++)
+            {
+                var a = -Math.PI / 2 + (i % 10) * Math.PI * 4 / 5;
+                result[i] = new Vec2(0.5f + (float)Math.Cos(a) * 0.43f, 0.5f + (float)Math.Sin(a) * 0.43f);
+            }
+            return result;
+        }
+    }
+}

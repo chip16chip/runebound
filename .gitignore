@@ -73,3 +73,6 @@ Thumbs.db
 Desktop.ini
 
 unity/.utmp/
+
+# .NET build output of tools
+tools/**/bin/

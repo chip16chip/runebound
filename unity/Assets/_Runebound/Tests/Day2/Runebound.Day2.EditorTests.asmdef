@@ -1,0 +1,8 @@
+{
+  "name": "Runebound.Day2.EditorTests",
+  "references": ["Runebound.Gameplay", "Unity.InferenceEngine"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

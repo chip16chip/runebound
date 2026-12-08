@@ -1,0 +1,191 @@
+using System.Collections.Generic;
+using Runebound.Gameplay;
+using UnityEngine;
+
+namespace Runebound.Game
+{
+    /// <summary>
+    /// Renders a GameSession on the arena board. Normalized field coordinates map onto the board:
+    /// x 0..1 across its width, y from the far edge (top of the reference screen) to the gate.
+    /// Everything is parented to the arena so it follows the AR anchor.
+    /// </summary>
+    public sealed class ArenaView : MonoBehaviour
+    {
+        public Transform arena;
+        public Material baseMaterial;
+        public float boardWidth = 0.56f;
+        public float farZ = 0.43f;
+        public float gateZ = -0.216f;
+        public float shotHeight = 0.07f;
+        public Camera viewCamera;
+
+        readonly Dictionary<Monster, MonsterVisual> monsters = new Dictionary<Monster, MonsterVisual>();
+        readonly Dictionary<Projectile, ShotVisual> shots = new Dictionary<Projectile, ShotVisual>();
+        readonly List<Spark> sparks = new List<Spark>();
+        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        Transform root;
+        float clock;
+
+        sealed class MonsterVisual { public Transform Body, Bar, BarFill; }
+        sealed class ShotVisual { public Transform Root; public Vector3 Position; }
+        sealed class Spark { public Transform Body; public float Age; }
+
+        public Vector3 ToLocal(float x, float y, float height = 0)
+        {
+            var z = farZ - y * (farZ - gateZ) / GameRules.GateY;
+            return new Vector3((x - 0.5f) * boardWidth, height, z);
+        }
+
+        /// <summary>Converts a point on the board plane (arena local) back to normalized field coordinates.</summary>
+        public Vector2 ToField(Vector3 local)
+        {
+            return new Vector2(local.x / boardWidth + 0.5f, (farZ - local.z) * GameRules.GateY / (farZ - gateZ));
+        }
+
+        void EnsureRoot()
+        {
+            if (root != null) return;
+            root = new GameObject("Gameplay View").transform;
+            root.SetParent(arena, false);
+        }
+
+        public void Clear()
+        {
+            if (root != null) Destroy(root.gameObject);
+            root = null;
+            monsters.Clear(); shots.Clear(); sparks.Clear();
+        }
+
+        public void Render(GameSession session, float dt)
+        {
+            EnsureRoot();
+            clock += dt;
+            var alive = new HashSet<Monster>(session.Monsters);
+            foreach (var pair in new List<KeyValuePair<Monster, MonsterVisual>>(monsters))
+                if (!alive.Contains(pair.Key))
+                {
+                    Burst(pair.Value.Body.localPosition, pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY ? GameRules.Monsters[pair.Key.Tier].Color : "#ff8d9a");
+                    Destroy(pair.Value.Body.gameObject);
+                    monsters.Remove(pair.Key);
+                }
+            foreach (var m in session.Monsters)
+            {
+                if (!monsters.TryGetValue(m, out var visual)) monsters[m] = visual = CreateMonster(m);
+                var radius = m.Tier == 9 ? 0.045f : 0.03f;
+                visual.Body.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
+                var fraction = Mathf.Clamp01(m.Hp / m.MaxHp);
+                visual.BarFill.localScale = new Vector3(fraction, 1, 1);
+                visual.BarFill.localPosition = new Vector3((fraction - 1) * 0.5f, 0, -0.01f);
+            }
+
+            var live = new HashSet<Projectile>(session.Projectiles);
+            foreach (var pair in new List<KeyValuePair<Projectile, ShotVisual>>(shots))
+                if (!live.Contains(pair.Key)) { Destroy(pair.Value.Root.gameObject); shots.Remove(pair.Key); }
+            foreach (var p in session.Projectiles)
+            {
+                if (!shots.TryGetValue(p, out var visual)) shots[p] = visual = CreateShot(p);
+                var target = ToLocal(p.TargetX, p.TargetY, shotHeight);
+                visual.Position += (target - visual.Position) * Mathf.Min(1, dt * 9);
+                visual.Root.localPosition = visual.Position;
+                visual.Root.localScale = Vector3.one * (0.09f * (0.7f + p.Progress * 0.45f));
+            }
+
+            for (var i = sparks.Count - 1; i >= 0; i--)
+            {
+                var spark = sparks[i];
+                spark.Age += dt;
+                if (spark.Age > 0.5f) { Destroy(spark.Body.gameObject); sparks.RemoveAt(i); continue; }
+                spark.Body.localScale = Vector3.one * (0.03f + spark.Age * 0.12f);
+            }
+        }
+
+        MonsterVisual CreateMonster(Monster m)
+        {
+            var kind = GameRules.Monsters[m.Tier];
+            var radius = m.Tier == 9 ? 0.045f : 0.03f;
+            var body = Primitive(m.Tier % 3 == 1 ? PrimitiveType.Capsule : m.Tier % 3 == 2 ? PrimitiveType.Cube : PrimitiveType.Sphere, kind.Color);
+            body.name = kind.Name;
+            body.SetParent(root, false);
+            body.localScale = Vector3.one * radius * 2;
+            var eyes = Primitive(PrimitiveType.Cube, "#1d2744");
+            eyes.SetParent(body, false);
+            eyes.localPosition = new Vector3(0, 0.15f, -0.5f);
+            eyes.localScale = new Vector3(0.55f, 0.14f, 0.05f);
+            var bar = new GameObject("HP").transform;
+            bar.SetParent(body, false);
+            bar.localPosition = new Vector3(0, 0.85f, 0);
+            bar.localScale = new Vector3(1.2f, 0.12f, 1);
+            var back = Primitive(PrimitiveType.Quad, "#122039");
+            back.SetParent(bar, false);
+            var fill = new GameObject("Fill").transform;
+            fill.SetParent(bar, false);
+            var fillQuad = Primitive(PrimitiveType.Quad, "#7ce2a9");
+            fillQuad.SetParent(fill, false);
+            return new MonsterVisual { Body = body, Bar = bar, BarFill = fill };
+        }
+
+        ShotVisual CreateShot(Projectile p)
+        {
+            var shotRoot = new GameObject("Shot " + p.Id).transform;
+            shotRoot.SetParent(root, false);
+            var material = Mat(p.Recognized ? "#ffe3a1" : "#77dfea");
+            foreach (var stroke in p.Shape)
+            {
+                if (stroke.Length < 2) continue;
+                var line = new GameObject("Stroke", typeof(LineRenderer)).GetComponent<LineRenderer>();
+                line.transform.SetParent(shotRoot, false);
+                line.useWorldSpace = false;
+                line.sharedMaterial = material;
+                line.widthMultiplier = 0.004f;
+                line.numCapVertices = 2;
+                line.numCornerVertices = 2;
+                line.positionCount = stroke.Length;
+                for (var i = 0; i < stroke.Length; i++) line.SetPosition(i, new Vector3(stroke[i].X, -stroke[i].Y, 0));
+            }
+            var start = ToLocal(0.5f, 0.76f, shotHeight);
+            shotRoot.localPosition = start;
+            return new ShotVisual { Root = shotRoot, Position = start };
+        }
+
+        void LateUpdate()
+        {
+            // Shots and HP bars face the active camera so drawn shapes stay readable from any angle.
+            var cam = viewCamera;
+            if (cam == null || root == null) return;
+            foreach (var shot in shots.Values) shot.Root.rotation = Quaternion.LookRotation(shot.Root.position - cam.transform.position, cam.transform.up);
+            foreach (var m in monsters.Values) m.Bar.rotation = Quaternion.LookRotation(m.Bar.position - cam.transform.position, cam.transform.up);
+        }
+
+        void Burst(Vector3 position, string color)
+        {
+            var body = Primitive(PrimitiveType.Sphere, color);
+            body.SetParent(root, false);
+            body.localPosition = position;
+            sparks.Add(new Spark { Body = body });
+        }
+
+        Transform Primitive(PrimitiveType type, string color)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            var collider = go.GetComponent<Collider>();
+            if (collider) Destroy(collider);
+            go.GetComponent<Renderer>().sharedMaterial = Mat(color);
+            return go.transform;
+        }
+
+        Material Mat(string hex)
+        {
+            if (materials.TryGetValue(hex, out var material)) return material;
+            ColorUtility.TryParseHtmlString(hex, out var color);
+            material = new Material(baseMaterial) { name = "Runtime " + hex, color = color };
+            materials[hex] = material;
+            return material;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var material in materials.Values) Destroy(material);
+        }
+    }
+}
+

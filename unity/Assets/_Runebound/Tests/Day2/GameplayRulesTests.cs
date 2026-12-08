@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Runebound.Gameplay;
+using Unity.InferenceEngine;
+using UnityEditor;
+
+namespace Runebound.Tests
+{
+    public class GameplayRulesTests
+    {
+        static IReadOnlyList<IReadOnlyList<Vec2>> One(params Vec2[] points) => new[] { points };
+        static Vec2[] Line(int n) => Enumerable.Range(0, n).Select(i => new Vec2(i * 10, 0)).ToArray();
+
+        [Test]
+        public void ReferenceTablesAreUnchanged()
+        {
+            Assert.That(GameRules.Monsters.Length, Is.EqualTo(10));
+            Assert.That(GameRules.Monsters[0].Hp, Is.EqualTo(26)); Assert.That(GameRules.Monsters[9].Hp, Is.EqualTo(230));
+            Assert.That(GameRules.Monsters[9].SpeedPx, Is.EqualTo(71));
+            Assert.That(GameRules.Picks, Is.EqualTo(new[] { 0, 2, 3, 6, 9 }));
+            Assert.That(GameRules.Runes.Select(r => r.Id), Is.EqualTo(new[] { "circle", "lightning", "star", "sword", "crown", "dragon" }));
+            Assert.That(GameRules.Runes.Select(r => r.Level), Is.EqualTo(new[] { 2, 1, 3, 3, 4, 5 }));
+        }
+
+        [TestCase(0, 2)] [TestCase(2, 3)] [TestCase(3, 3)] [TestCase(6, 5)] [TestCase(9, 6)]
+        public void SummonCostMatchesReference(int tier, int cost) => Assert.That(GameRules.Cost(tier), Is.EqualTo(cost));
+
+        [Test]
+        public void DifficultyModifiersMatchReference()
+        {
+            var easy = GameRules.Mod(false, Difficulty.Easy); var hard = GameRules.Mod(false, Difficulty.Hard); var duel = GameRules.Mod(true, Difficulty.Hard);
+            Assert.That(new[] { easy.Hp, easy.Speed, easy.Gap }, Is.EqualTo(new[] { 0.8f, 0.75f, 1.15f }));
+            Assert.That(new[] { hard.Hp, hard.Speed, hard.Gap }, Is.EqualTo(new[] { 1.25f, 1.2f, 0.75f }));
+            Assert.That(new[] { duel.Hp, duel.Speed, duel.Gap }, Is.EqualTo(new[] { 1f, 1f, 1f }));
+        }
+
+        [Test]
+        public void WaveScalingMatchesReference()
+        {
+            var mod = GameRules.Mod(false, Difficulty.Hard);
+            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55 * (1 + 4 * 0.09f) * 1.25f).Within(1e-4));
+            Assert.That(GameRules.MonsterSpeed(3, 5, false, mod), Is.EqualTo(37 * (1 + 4 * 0.055f) * 1.2f / 720f).Within(1e-6));
+            Assert.That(GameRules.MonsterHp(3, 5, true, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(55).Within(1e-4));
+            Assert.That(GameRules.SpawnCount(1), Is.EqualTo(3)); Assert.That(GameRules.SpawnCount(10), Is.EqualTo(12));
+            Assert.That(GameRules.SpawnGap(10, mod), Is.EqualTo(0.9f * 0.75f).Within(1e-5));
+            Assert.That(GameRules.SpawnGap(20, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(0.5f));
+            Assert.That(GameRules.SpawnTier(1, 0.0), Is.EqualTo(0)); Assert.That(GameRules.SpawnTier(1, 0.99), Is.EqualTo(1));
+            Assert.That(GameRules.SpawnTier(10, 0.99), Is.EqualTo(9));
+            Assert.That(GameRules.GateDamage(false, 9), Is.EqualTo(12)); Assert.That(GameRules.GateDamage(true, 9), Is.EqualTo(26));
+            Assert.That(GameRules.KillScore(3), Is.EqualTo(35));
+        }
+
+        [Test]
+        public void ComplexityOfStraightLineIsZeroAndGrowsWithStrokes()
+        {
+            Assert.That(GameRules.Complexity(One(Line(10))), Is.EqualTo(0));
+            var star = GameRules.Runes[2].Template.Select(p => new Vec2(p.X * 300, p.Y * 300)).ToArray();
+            var c1 = GameRules.Complexity(One(star));
+            Assert.That(c1, Is.GreaterThan(0.5f).And.LessThanOrEqualTo(1f));
+            var twoStrokes = new[] { Line(10), Line(10).Select(p => new Vec2(p.X, 50)).ToArray() };
+            Assert.That(GameRules.Complexity(twoStrokes), Is.GreaterThan(GameRules.Complexity(One(Line(10)))));
+        }
+
+        [Test]
+        public void DamageUsesReferenceFormulaAndThreshold()
+        {
+            Assert.That(GameRules.Damage(0, -1, 0), Is.EqualTo(14));
+            Assert.That(GameRules.Damage(1, -1, 0), Is.EqualTo(44));
+            Assert.That(GameRules.Damage(0.5f, 5, 0.69f), Is.EqualTo(29), "below 0.7 is free drawing, no bonus");
+            // dragon level 5 -> min(1.5, 1.1) * 0.9 = 0.99 -> 14 + 15 + 17.82
+            Assert.That(GameRules.Damage(0.5f, 5, 0.9f), Is.EqualTo(47));
+            Assert.That(GameRules.Damage(1, 5, 1f), Is.EqualTo(64));
+        }
+
+        [Test]
+        public void NormalizedShapeIsCenteredWithUnitMaxSide()
+        {
+            var shape = GameRules.NormalizeStrokes(One(new Vec2(100, 100), new Vec2(300, 200)));
+            Assert.That(shape[0][0].X, Is.EqualTo(-0.5f)); Assert.That(shape[0][1].X, Is.EqualTo(0.5f));
+            Assert.That(shape[0][0].Y, Is.EqualTo(-0.25f)); Assert.That(shape[0][1].Y, Is.EqualTo(0.25f));
+        }
+
+        static GameSession Session(Role role, Difficulty difficulty = Difficulty.Easy, double r = 0.5) =>
+            new GameSession(new GameConfig { Role = role, Difficulty = difficulty }, () => r);
+
+        static void Run(GameSession s, float seconds) { for (var t = 0f; t < seconds && !s.Ended; t += 0.02f) s.Tick(0.02f); }
+
+        [Test]
+        public void DefenderWaveSpawnsThenMonstersHitGate()
+        {
+            var s = Session(Role.Defender);
+            s.Tick(0.02f);
+            Assert.That(s.Monsters.Count, Is.EqualTo(1), "first spawn is immediate");
+            Assert.That(s.Monsters[0].Y, Is.EqualTo(GameRules.SpawnY).Within(0.01f));
+            var hits = 0; s.GateHit += _ => hits++;
+            Run(s, 60);
+            Assert.That(hits, Is.GreaterThanOrEqualTo(3));
+            Assert.That(s.Wave, Is.GreaterThanOrEqualTo(2), "wave clears when all spawned and none remain, even without kills");
+        }
+
+        [Test]
+        public void UndefendedGateFallsAndDefenderLoses()
+        {
+            var s = Session(Role.Defender, Difficulty.Hard);
+            Run(s, 600);
+            Assert.That(s.Ended, Is.True); Assert.That(s.DefenderWon, Is.False); Assert.That(s.PlayerWon, Is.False);
+            Assert.That(s.Hp, Is.LessThanOrEqualTo(0));
+        }
+
+        [Test]
+        public void ShotsKillFrontMonsterAndScore()
+        {
+            var s = Session(Role.Defender);
+            s.Tick(0.02f);
+            var target = s.Monsters[0];
+            var big = One(GameRules.Runes[5].Template.Select(p => new Vec2(p.X * 300, p.Y * 300)).ToArray());
+            var killed = 0; s.MonsterKilled += _ => killed++;
+            for (var i = 0; i < 4 && target.Alive; i++)
+            {
+                var result = s.Fire(big, 5, 0.95f);
+                Assert.That(result.Status, Is.EqualTo(FireStatus.Fired));
+                Assert.That(result.Recognized, Is.True);
+                Run(s, GameRules.ProjectileLife + 0.05f);
+            }
+            Assert.That(killed, Is.EqualTo(1));
+            Assert.That(s.Score, Is.EqualTo(GameRules.KillScore(1)));
+            Assert.That(s.Remaining, Is.EqualTo(GameRules.SpawnCount(1) - 1));
+        }
+
+        [Test]
+        public void FireRejectsShortDrawingAndEmptyField()
+        {
+            var s = Session(Role.Defender);
+            Assert.That(s.Fire(One(Line(4)), -1, 0).Status, Is.EqualTo(FireStatus.TooShort));
+            Assert.That(s.Fire(One(Line(6)), -1, 0).Status, Is.EqualTo(FireStatus.NoTarget));
+            Assert.That(Session(Role.Attacker).Fire(One(Line(6)), -1, 0).Status, Is.EqualTo(FireStatus.NotAllowed));
+        }
+
+        [Test]
+        public void ClearingTenWavesWins()
+        {
+            var s = Session(Role.Defender);
+            var line = One(GameRules.Runes[2].Template.Select(p => new Vec2(p.X * 300, p.Y * 300)).ToArray());
+            for (var step = 0; step < 200000 && !s.Ended; step++)
+            {
+                s.Tick(0.02f);
+                if (step % 5 == 0 && s.Monsters.Count > 0) s.Fire(line, 2, 1f);
+            }
+            Assert.That(s.Ended, Is.True); Assert.That(s.DefenderWon, Is.True); Assert.That(s.Wave, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void AttackerSpendsEnergyAndBotDefends()
+        {
+            var s = Session(Role.Attacker);
+            Assert.That(s.Energy, Is.EqualTo(10));
+            Assert.That(s.Summon(1, 0.5f, 0.2f), Is.False, "tier 1 is not a pick");
+            Assert.That(s.Summon(9, 0.5f, 0.9f), Is.True);
+            Assert.That(s.Energy, Is.EqualTo(4));
+            Assert.That(s.Monsters[0].Y, Is.EqualTo(0.45f), "summon y is clamped to the top 45%");
+            Assert.That(s.Summon(9, 0.5f, 0.1f), Is.False, "not enough energy");
+            Assert.That(s.Summon(0, 0.5f, 0.2f), Is.True);
+            Assert.That(s.Energy, Is.EqualTo(2));
+            Run(s, 2.6f);
+            Assert.That(s.Energy, Is.GreaterThan(4.5f));
+            Assert.That(s.Monsters.Any(m => m.Tier == 9 && m.Hp < m.MaxHp), Is.True, "bot shoots the front monster after 2 s");
+        }
+
+        [Test]
+        public void DuelTimeoutGivesDefenderTheWin()
+        {
+            var s = Session(Role.Attacker);
+            Run(s, 125);
+            Assert.That(s.Ended, Is.True); Assert.That(s.DefenderWon, Is.True); Assert.That(s.PlayerWon, Is.False);
+        }
+
+        [Test]
+        public void PausedSessionDoesNotAdvance()
+        {
+            var s = Session(Role.Defender);
+            s.Paused = true; s.Tick(0.02f);
+            Assert.That(s.Monsters.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void RasterizerMatchesQuickDrawLayout()
+        {
+            var image = StrokeRasterizer.Rasterize(One(GameRules.Runes[0].Template.Select(p => new Vec2(p.X * 500, p.Y * 500)).ToArray()));
+            Assert.That(image.Length, Is.EqualTo(784));
+            var lit = image.Count(v => v > 0) / 784f;
+            Assert.That(lit, Is.InRange(0.15f, 0.4f));
+            Assert.That(image.Max(), Is.EqualTo(1f));
+            Assert.That(image[14 * 28 + 14], Is.EqualTo(0), "circle center stays empty");
+            for (var i = 0; i < 28; i++) { Assert.That(image[i], Is.EqualTo(0)); Assert.That(image[27 * 28 + i], Is.EqualTo(0)); }
+        }
+
+        [Test]
+        public void SeparateStrokesAreNotJoined()
+        {
+            var image = StrokeRasterizer.Rasterize(new[] { new[] { new Vec2(0, 0), new Vec2(0, 100) }, new[] { new Vec2(100, 0), new Vec2(100, 100) } });
+            Assert.That(image[14 * 28 + 14], Is.EqualTo(0));
+        }
+
+        [Test]
+        public void RasterizedTemplatesAreRecognizedByRealModel()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<ModelAsset>("Assets/_Runebound/Models/runes.onnx");
+            Assert.That(asset, Is.Not.Null);
+            using var worker = new Worker(ModelLoader.Load(asset), BackendType.CPU);
+            for (var label = 0; label < 6; label++)
+            {
+                var strokes = One(GameRules.Runes[label].Template.Select(p => new Vec2(p.X * 400, p.Y * 400)).ToArray());
+                using var input = new Tensor<float>(new TensorShape(1, 1, 28, 28), StrokeRasterizer.Rasterize(strokes));
+                worker.Schedule(input);
+                using var output = (worker.PeekOutput() as Tensor<float>).ReadbackAndClone();
+                var logits = output.DownloadToArray();
+                var max = logits.Max();
+                var exp = logits.Select(v => Math.Exp(v - max)).ToArray();
+                var best = Array.IndexOf(logits, max);
+                var probability = exp[best] / exp.Sum();
+                UnityEngine.Debug.Log($"[Runebound.Day2] template={GameRules.Runes[label].Id} prediction={GameRules.Runes[best].Id} probability={probability:F4}");
+                Assert.That(best, Is.EqualTo(label), GameRules.Runes[label].Id);
+                Assert.That(probability, Is.GreaterThanOrEqualTo(GameRules.RecognitionThreshold), GameRules.Runes[label].Id);
+            }
+        }
+    }
+}

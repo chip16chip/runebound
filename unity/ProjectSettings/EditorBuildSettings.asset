@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Runebound/Scenes/Day2Game.unity
+    guid: 4588cfe7f558a6d48b87741db8c761c9
+  - enabled: 1
     path: Assets/_Runebound/Scenes/Day1Lab.unity
     guid: e561fcaec88f6d243bca34d7db3f0aef
   m_configObjects:

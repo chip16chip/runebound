@@ -2,4 +2,13 @@
   <!-- ARCore runtime initializers register the managed session/plane/camera
        descriptors. Native ARCore libraries alone do not register these types. -->
   <assembly fullname="Unity.XR.ARCore" preserve="all" />
+  <!-- GameObject.CreatePrimitive (ArenaView, NetworkLab) always adds a collider. With
+       engine code stripping the Physics module was removed because no script references
+       these types, so every Sphere/Capsule spawn logged "class doesn't exist" on device. -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+    <type fullname="UnityEngine.SphereCollider" preserve="all" />
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all" />
+    <type fullname="UnityEngine.MeshCollider" preserve="all" />
+  </assembly>
 </linker>

@@ -322,3 +322,18 @@ Người dùng cắm POCO X4 GT qua USB. Đã cài đè `Runebound-Day1-Fix.apk`
 Giới hạn: phiên bền ~7 phút thay vì ~10 phút, người dùng chọn ghi nhận luôn. low_memory 48 lần trùng áp lực RAM toàn hệ thống, Unity allocated ổn định 62–72 MB, PSS ≈ 565 MiB. AssetPackManager P3 lặp lại ở mỗi lần khởi động.
 
 **Kết luận: gate AR/device đã PASS; Day 1 đạt đủ các gate bắt buộc.** Chỉ cập nhật báo cáo 15, checklist, PROGRESS và thêm log evidence; không sửa source/APK/cấu hình, không commit/push. Commit tài liệu đề xuất: `docs: accept Day 1 AR Fix device test on POCO X4 GT`.
+
+## Ngày 2 — Gameplay lõi offline (07/12/2026)
+
+Người dùng duyệt bản nháp kế hoạch Ngày 2 và yêu cầu commit Ngày 1 trước. Ngày 1 commit `fa23fb2` trên nhánh `day1-acceptance`; Ngày 2 làm trên nhánh `day2-gameplay`.
+
+Đã thêm luật chơi thuần C# (asmdef `Runebound.Gameplay`) port từ reference, rasterizer nét vẽ → 28×28 theo bố cục Quick Draw (thử bằng Python + onnxruntime trước: 6/6 hình mẫu nhận đúng), classifier ONNX, hiển thị quái/đạn trên ArenaRoot, menu/HUD/input runtime và scene `Day2Game` dựng từ bản sao Day1Lab. Lỗi Unity bỏ sót `GameController.cs` khỏi danh sách biên dịch (rsp không cập nhật dù đã reimport) được xử lý bằng cách đổi tên thành `MatchController.cs`.
+
+Kiểm chứng: EditMode 60/60 PASS; Play mode Editor sân 3D chạy được vòng vẽ → nhận diện → bắn → hạ quái và vai thả quái. Công thức sát thương là giả định (xem `20_DAY2_GAMEPLAY.md`). Chưa chơi thật trên điện thoại; multiplayer trong trận và lưu kết quả lên backend để ngày sau.
+
+### 08/12/2026 — Mô phỏng cân bằng, thử điện thoại, sửa collider
+
+- Mô phỏng cân bằng ngoài Unity (`tools/balance_sim`, báo cáo `22_DAY2_BALANCE_SIM.md`): phòng thủ không thắng nổi 10 màn ở mọi cấu hình; sát thương phụ thuộc tốc độ vẽ; đấu bot lệch (dồn tier 9 luôn thắng). Luật khớp reference; chưa chỉnh, chờ quyết định.
+- Thử APK trên POCO X4 GT (phải gỡ app AR Fix vì khác chữ ký): khởi động, AR, ra nền/quay lại, xoay màn hình đạt; phòng thủ Dễ thua màn 4, Khó thua màn 5; thả quái thắng bot Dễ.
+- Sửa lỗi `SphereCollider/CapsuleCollider doesn't exist` (57 lần) bằng `link.xml`; APK `Runebound-Day2-Game-ColliderFix.apk` trên điện thoại 0 lỗi. Thêm `Day2AndroidBuild` để build từ dòng lệnh.
+- Còn mở: vạch thẳng ngắn được nhận là Kiếm (spam được), cân bằng, công thức sát thương. Chi tiết `20_DAY2_GAMEPLAY.md`, checklist `21_DAY2_CHECKLIST.md`.

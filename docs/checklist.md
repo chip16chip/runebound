@@ -27,7 +27,7 @@ Chỉ đánh dấu đạt khi có kiểm tra thật. Cập nhật theo từng ch
 | POST / GET / TEST-CLOUD persistence trên TiDB | **PASS thực tế** | `api-cloud-20261206T105508606249Z.json`: POST201, retry200/created=false, GET200 khớp; tiến trình mới đọc SQL/TLS sau khi backend thử dừng, count=1. UUID 788f1d04-366f-58c8-9843-2d128c9939a5, room TEST-CLOUD. Không suy từ health |
 | Ảnh TEST-CLOUD trên quản trị TiDB | **PASS — đã xem ảnh thật** | `evidence/local/cloud/TEST-CLOUD-admin.png`; TiDB Cloud SQL Editor, đúng UUID/TEST-CLOUD/multiplayer/score123/created_at như API. Ảnh gốc không chỉnh sửa, lưu nội bộ/Git ignore; không có password/connection string, URL còn định danh instance/org |
 | Bản Windows | Đạt build và bài thử lab mạng | `builds/Windows/Day1NetworkLab-Final/Runebound-Day1-Net.exe`; x64 Mono development, 0 errors/1 warning, 4/4 integration case đạt; giữ cả thư mục player. UI/hình ảnh/gameplay hoàn chỉnh chưa nghiệm thu |
-| Luật offline/vẽ/sát thương/năng lượng/thắng | Chưa kiểm tra | Test Unity và chơi thật theo reference/prompt |
+| Luật offline/vẽ/sát thương/năng lượng/thắng | **Đạt test + Play mode Editor; chờ chơi thật trên điện thoại** | Ngày 2: 22 test luật/rasterizer/model thật, tổng 60/60 EditMode; Play mode sân 3D: vẽ → nhận diện → bắn hạ quái, thả quái đúng tọa độ. Công thức sát thương là giả định từ reference, xem `20_DAY2_GAMEPLAY.md` |
 
 ## Cách demo dự kiến
 
