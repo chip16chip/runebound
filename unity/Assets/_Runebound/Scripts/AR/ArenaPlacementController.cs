@@ -164,8 +164,7 @@ namespace Runebound.AR
             IsAR = false;
             placing = false;
             arena.SetParent(null, true);
-            if (currentAnchor) Destroy(currentAnchor.gameObject);
-            currentAnchor = null;
+            RemoveAnchors(all: true);
             session.enabled = inputManager.enabled = false;
             planes.enabled = raycasts.enabled = anchors.enabled = false;
             origin.gameObject.SetActive(false);
@@ -179,12 +178,31 @@ namespace Runebound.AR
             Debug.Log("[Runebound.AR] fallback_3d_ready");
         }
 
+        /// <summary>
+        /// ARAnchor.OnDisable calls ARAnchorManager.TryRemoveAnchor, which throws once the manager is disabled. UseFallback
+        /// used to disable the manager and then the XR origin, so the anchor under it threw "Cannot remove an anchor from
+        /// a disabled anchor manager" on the POCO X4 GT (08/12/2026). Destroy anchors now, while the manager is enabled.
+        /// </summary>
+        void RemoveAnchors(bool all)
+        {
+            var doomed = new List<ARAnchor>();
+            if (currentAnchor) doomed.Add(currentAnchor);
+            currentAnchor = null;
+            if (all && anchors != null)
+                foreach (var anchor in anchors.trackables)
+                    if (anchor && !doomed.Contains(anchor)) doomed.Add(anchor);
+            foreach (var anchor in doomed)
+            {
+                if (anchors != null && anchors.enabled) DestroyImmediate(anchor.gameObject);
+                else Destroy(anchor.gameObject); // manager already off: the origin, and so the anchor, is already inactive
+            }
+        }
+
         public void ResetPlacement()
         {
             if (!IsAR) { UseFallback(); return; }
             arena.SetParent(null, true);
-            if (currentAnchor) Destroy(currentAnchor.gameObject);
-            currentAnchor = null;
+            RemoveAnchors(all: false);
             generation++;
             placing = false;
             IsPlaced = false;
@@ -192,6 +210,7 @@ namespace Runebound.AR
             planes.enabled = true;
             foreach (var plane in planes.trackables) plane.gameObject.SetActive(true);
             SetStatus("Quét mặt phẳng và chạm để đặt lại sân.");
+            Debug.Log("[Runebound.AR] placement_reset");
         }
 
         void Update()

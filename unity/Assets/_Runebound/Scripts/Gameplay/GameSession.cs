@@ -156,7 +156,7 @@ namespace Runebound.Gameplay
             var points = strokes?.Sum(s => s.Count) ?? 0;
             if (points < GameRules.MinShotPoints) return new FireResult(FireStatus.TooShort);
             var complexity = GameRules.Complexity(strokes);
-            var recognized = GameRules.IsRecognized(runeIndex, probability);
+            var recognized = GameRules.IsRecognized(runeIndex, probability, complexity);
             var damage = GameRules.Damage(complexity, runeIndex, probability);
             var target = FrontMonster(float.MinValue);
             if (target == null) return new FireResult(FireStatus.NoTarget, damage, complexity, recognized);
@@ -171,7 +171,7 @@ namespace Runebound.Gameplay
             var cost = GameRules.Cost(tier);
             if (Energy < cost) return false;
             Energy -= cost;
-            AddMonster(tier, Math.Max(GameRules.MinSummonX, Math.Min(GameRules.MaxSummonX, x)), Math.Max(0, Math.Min(GameRules.MaxSummonY, y)));
+            AddMonster(tier, Math.Max(GameRules.MinSummonX, Math.Min(GameRules.MaxSummonX, x)), Math.Max(0, Math.Min(GameRules.MaxSummonYFor(tier), y)));
             return true;
         }
 
@@ -188,12 +188,12 @@ namespace Runebound.Gameplay
             botClock -= dt;
             if (botClock > 0) return;
             var hard = Config.Difficulty == Difficulty.Hard;
-            botClock = hard ? 1f : 1.8f;
+            botClock = hard ? GameRules.BotIntervalHard : GameRules.BotIntervalEasy;
             var target = FrontMonster(0.12f);
             if (target == null) { botClock = 0.2f; return; }
             var rune = GameRules.Runes[Math.Min(GameRules.Runes.Length - 1, (int)(random() * GameRules.Runes.Length))];
             var shape = new[] { rune.Template.Select(p => new Vec2(p.X - 0.5f, p.Y - 0.5f)).ToArray() };
-            Shoot(target, shape, hard ? 38 : 22, hard);
+            Shoot(target, shape, hard ? GameRules.BotDamageHard : GameRules.BotDamageEasy, hard);
         }
 
         Monster FrontMonster(float minY) => monsters.Where(m => m.Alive && m.Y > minY).OrderByDescending(m => m.Y).FirstOrDefault();

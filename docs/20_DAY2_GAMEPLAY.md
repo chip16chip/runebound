@@ -125,3 +125,71 @@ Theo nhận xét (quái chưa đa dạng, chưa có quái khủng, quái thườ
 `BossHp` 2,5 (Rồng Con 388 HP, Vua Kẹo 575 HP), giãn cách quái khủng 2 nhịp. EditMode batchmode 62/63 (fail vẫn là test shader Ngày 1). APK `builds/Android/Runebound-Day2-Game-Boss2.apk`, SHA-256 `8e1a875c85a3d17dcff41b2a9119d11c49770e30dc3f1c0e5e0b42fbe33882c2`, đã cài; log `evidence/local/day2-boss2-log-20261208.txt`.
 
 **Chơi thật (13:12–13:16)**: Khó, 173 phát trong 3 phút 22 giây (~1,2 s/phát), nhận 88%, sát thương TB 51. **Thua ở màn 10 (màn cuối)**, 4.595 điểm. Màn 1–7 không bị trúng lần nào. Hạ 2/9 quái khủng (Rồng Con ở màn 8 và 9); 6 lần cổng bị quái khủng đánh (màn 8: 1, màn 9: 2, màn 10: 2 cú cuối), 4 lần bị quái thường tier 2–5 lọt ở đầu màn 10 khi đang dồn bắn. 0 lỗi collider, không exception.
+
+## Chặn vạch thẳng = Kiếm và cân bằng đấu với bot (08/12/2026, lần 5)
+
+- Phát bắn có độ phức tạp < 0,1 không được thưởng nhận diện dù model đoán ≥ 0,7 (`GameRules.MinRuneComplexity`). Màn hình báo "Nét quá đơn giản (AI đoán …)".
+- Đấu với bot:
+  - Giá quái 2/3/4/6/10 NL.
+  - Quái to phải thả xa cổng hơn (`MaxSummonYFor(tier) = 0,45 − 0,025·tier`).
+  - Bot Dễ 26 dmg/1,6 s, Khó 40 dmg/0,85 s.
+  - Kết quả mô phỏng xem `22_DAY2_BALANCE_SIM.md`.
+- EditMode batchmode 64/65 (fail vẫn là test shader Ngày 1).
+- APK `builds/Android/Runebound-Day2-Game-DuelBalance.apk`, SHA-256 `2ae71e6242ca75677fc08e58c466b73c38646fe1fea2ef2484dd7eae3dce44a6`, đã cài (cập nhật đè, giữ dữ liệu); log `evidence/local/day2-duelbalance-log-20261208.txt`.
+
+**Chơi thật (13:33–13:35)**:
+- Phòng thủ Khó, thử ngắn 8 phát. 4 vạch quẹt (5–12 điểm, độ phức tạp ≤ 0,002) được AI đoán Kiếm 0,78–0,87 nhưng giờ `recognized=False`, chỉ 22 sát thương. Hình thật vẫn được nhận: Rồng 72, Ngôi sao 62–64.
+- Đấu với bot Dễ, **chơi đủ 120 giây** (13:33:51 → 13:35:51), bot thắng khi cổng còn 20 HP.
+  - Thả 49 quái: tier 0 ×25, tier 2 ×15, tier 3 ×7, tier 6 ×2.
+  - 5 quái lọt cổng (tier 2, 3, 6, 6, 3) gây 80 sát thương.
+  - Đúng với mô phỏng: chủ yếu thả quái rẻ thì thua bot Dễ sát nút.
+- 0 lỗi collider. `ClassNotFoundException AssetPackManager` có từ mọi bản Ngày 2 trước, không ảnh hưởng.
+
+## Kiểm tra chốt Ngày 2 (08/12/2026, 13:41–13:46)
+
+Log `evidence/local/day2-final-log-20261208.txt`, APK DuelBalance.
+
+- **Ghép nét:** 1 phát 3 nét, 63 điểm, bắn được (AI đoán Rồng 0,63 → hình tự do, 52 sát thương).
+- **Vẽ nguệch ngoạc:**
+  - 83 điểm, độ phức tạp 1,0, AI đoán Rồng 0,48 → hình tự do, 52 sát thương. Vẫn bắn được.
+  - Thấp hơn Rồng nhận diện (73–83) nhưng cao hơn Vòng tròn nhận diện (47–50). Đây là trần của hình tự do (22 + 30). Bạn đã chốt giữ công thức.
+- **Vạch quẹt:** Kiếm 0,90, độ phức tạp 0,001 → không thưởng, 22 sát thương.
+- **Đấu bot Khó (AR):** thả tier 0 ×54, tier 2 ×2, tier 9 ×2. Bot thắng, cổng còn 74 HP, chỉ 1 tier 9 lọt.
+- **Bền:** tiến trình app (pid 4666) sống từ 13:33 tới 13:46 (~13 phút, có lúc nghỉ), không crash/ANR. `low_memory` 6 lần, chỉ là cảnh báo.
+- **Lỗi tìm thấy:**
+  - Khi đang có sân AR và chuyển sang sân 3D, `ArenaPlacementController.UseFallback` ném `InvalidOperationException: Cannot remove an anchor from a disabled anchor manager`.
+  - Nguyên nhân: `Destroy` neo bị hoãn tới cuối frame, lúc đó AnchorManager đã bị tắt.
+  - Đã sửa: gỡ neo bằng `anchors.TryRemoveAnchor` khi manager còn bật (dự phòng `DestroyImmediate`), dùng chung cho Đặt lại. Thêm log `placement_reset`.
+  - APK `builds/Android/Runebound-Day2-Game-Final.apk`, SHA-256 `1983f05b242583ed6963b13af2fced5b541ec0aa0567de323531404fda4ebd0c`, đã cài; log thử lại `evidence/local/day2-final2-log-20261208.txt`.
+
+**Thử lại bản Final (13:48–13:52)**, log `evidence/local/day2-final2-log-20261208.txt`:
+- Đặt lại sân chạy đúng: 2 lần `placement_reset`, mỗi lần đặt lại được sân (`anchor_placed`).
+- Chuyển sang 3D vẫn ném lỗi (2 lần). Nguyên nhân thật: `ARAnchor.OnDisable` tự gọi `TryRemoveAnchor`. `UseFallback` tắt manager rồi mới tắt XR origin, nên neo nằm dưới origin bị disable sau manager.
+- Sửa lần 2: hủy mọi neo bằng `DestroyImmediate` khi manager còn bật, trước khi tắt session/manager/origin.
+- APK `builds/Android/Runebound-Day2-Game-Final2.apk`, SHA-256 `6e3202c565b298f556407d988c1fa9cf7f304db0394bf8322ffb9f57117e1693`, đã cài; log `evidence/local/day2-final3-log-20261208.txt`.
+
+**Thử bản Final2 (13:55–13:59)**, log `evidence/local/day2-final3-log-20261208.txt`:
+- Đặt sân AR 12 lần, Đặt lại 8 lần, chuyển sang 3D 8 lần xen kẽ: **0 lỗi neo**, không exception nào ngoài `AssetPackManager` có sẵn.
+- Bạn xác nhận ảnh AI 28×28 trên HUD giống hình vẽ, và Xóa nét xóa được.
+- EditMode batchmode 64/65 (fail vẫn là test shader Ngày 1).
+- Chơi liên tục ≥ 10 phút chưa đạt (lần cuối 5 phút vì hết thời gian); chuyển theo dõi sang Ngày 3.
+
+## Chốt Ngày 2 (08/12/2026)
+
+Đã xong:
+- Gameplay offline phòng thủ Dễ/Khó (quái nhiều hướng, quái khủng màn 8–10) và đấu với bot.
+- Vẽ → nhận diện ONNX → bắn chính hình đã vẽ, chặn vạch quẹt.
+- AR đặt/đặt lại sân và chuyển sang 3D.
+
+Quyết định của bạn:
+- Giữ công thức `round(22 + 30c + 36·bonus)`.
+- Giữ ảnh hưởng của tốc độ vẽ.
+- Chốt cân bằng hiện tại.
+
+Còn mở sang ngày sau:
+- Phiên chơi liên tục ≥ 10 phút.
+- Tia chớp nhận diện yếu.
+- Sát thương phụ thuộc tốc độ vẽ.
+- Lỗi lifecycle Leave P2 (Ngày 1).
+
+APK chốt: `builds/Android/Runebound-Day2-Game-Final2.apk`.

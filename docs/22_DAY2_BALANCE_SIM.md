@@ -122,6 +122,35 @@ Chơi thật bản Boss: thắng Khó, 0 lần bị trúng, 1,1 s/phát, nhận 
 
 Ở bản trước, người chơi thật thắng với 100 HP trong khi mô phỏng chỉ dự báo còn 64 HP. Vì người chơi thật vẫn mạnh hơn mô phỏng, tôi chọn mức có tỉ lệ thắng mô phỏng thấp nhất trong các bộ đã thử.
 
+## Chặn vạch thẳng = Kiếm (08/12/2026, lần 5)
+
+Log điện thoại 08/12 (mọi phát được nhận diện, chia theo độ phức tạp): Kiếm < 0,05 có 62 phát, 0,1–0,2 có 2, ≥ 0,2 có 24; Vòng tròn, Ngôi sao, Vương miện, Rồng gần như toàn ≥ 0,1. Hình thật hầu như luôn ≥ 0,1, còn vạch quẹt nhanh < 0,05. Thêm `MinRuneComplexity = 0,1`: dưới ngưỡng này phát bắn là **hình tự do** (không thưởng nhận diện) dù model đoán ≥ 0,7. Màn hình ghi "Nét quá đơn giản (AI đoán Kiếm …)". Mô phỏng phòng thủ không đổi, vì hình mô phỏng nhỏ nhất (Tia chớp) có độ phức tạp trung bình 0,26.
+
+## Cân bằng đấu với bot (08/12/2026, lần 5)
+
+Lệnh `dotnet run -c Release --project tools/balance_sim -- duel 200`. Bản trước: bot Dễ thua mọi chiến thuật, bot Khó thua 100% khi dồn tier 9. Nguyên nhân: tier 9 có HP trên mỗi năng lượng gấp ~3 lần tier 0 (38 so với 13) và tới cổng trước khi bot kịp hạ.
+
+Đã chỉnh:
+
+- Giá quái 2/3/3/5/6 → **2/3/4/6/10** NL (tier 0/2/3/6/9).
+- Quái càng to càng phải thả xa cổng: y tối đa `0,45 − 0,025·tier` (tier 9 → 0,225).
+- Bot Dễ 22 dmg/1,8 s → **26 dmg/1,6 s**, đủ hạ tier 0 trong một phát.
+- Bot Khó 38 dmg/1 s → **40 dmg/0,85 s**.
+
+| Chiến thuật (200 trận) | Bot Dễ: người chơi thắng | Bot Khó: người chơi thắng |
+| --- | --- | --- |
+| Spam tier 0 | 0% | 0% |
+| Đầy NL rồi xả bầy tier 0 | 0% | 0% |
+| Spam tier 2/3 | 100% | 0% |
+| Đầy NL rồi xả tier 2/3 | 100% | 0% |
+| Dồn tier 6 | 100% | 0% |
+| Dồn tier 9 | 100% | 0% (bot còn 74 HP) |
+| Tier 6 dẫn đầu + bầy tier 0 | 100% | 0% |
+| **Tier 9 dẫn đầu + bầy tier 0** | 100% | **60%** |
+| Ngẫu nhiên (chọn rồi để dành NL) | 100% | 0% (bot còn 86 HP) |
+
+Bot Dễ thắng được người chỉ spam quái rẻ nhất; mọi cách khác thắng bot Dễ. Bot Khó chỉ thua lối phối hợp: quái to đi đầu hút đạn, bầy nhỏ lọt theo sau. Không chiến thuật nào vượt 80%. Thử thêm: Khó 0,8 s → mọi chiến thuật ≤ 2%; 0,9 s → phối hợp 88%; 1 s (giá mới) → dồn tier 9 vẫn 100%. Mô phỏng chưa có người chơi chọn vị trí thả khéo (thả lệch hai bên) nên người thật có thể thắng nhiều hơn.
+
 ## Kết quả đầy đủ (luật reference ban đầu, chạy 07/12)
 
 ## 1. Sát thương mỗi phát — Vẽ nhanh: hình 500 px, điểm cách 12 px, rung 0.8 px (200 mẫu)

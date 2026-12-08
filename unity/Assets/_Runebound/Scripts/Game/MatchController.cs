@@ -265,6 +265,7 @@ namespace Runebound.Game
             var label = guess.Index >= 0 ? GameRules.Runes[guess.Index].Name : "-";
             var recognition = !guess.Available ? "Thiếu model AI: hình tự do"
                 : result.Recognized ? $"Nhận diện: {label} ({guess.Probability:P0})"
+                : GameRules.IsRecognized(guess.Index, guess.Probability) ? $"Nét quá đơn giản (AI đoán {label} {guess.Probability:P0}): vẽ đủ hình mới được thưởng"
                 : $"Hình tự do (AI đoán {label} {guess.Probability:P0} < 70%)";
             prediction.text = $"{recognition}\n{result.Damage} sát thương · độ phức tạp {Mathf.RoundToInt(result.Complexity * 100)}%";
             SetLog(result.Status == FireStatus.Fired ? "Đã phóng chính hình bạn vừa vẽ!" : result.Status == FireStatus.NoTarget ? "Chưa có quái để bắn." : "Không bắn được lúc này.");
@@ -285,7 +286,7 @@ namespace Runebound.Game
             if (session.Summon(pick, field.x, field.y))
             {
                 SetLog("Đã thả " + name);
-                Debug.Log($"[Runebound.Game] summon tier={pick} x={field.x:F2} y={Mathf.Min(field.y, GameRules.MaxSummonY):F2} energy={session.Energy:F1}");
+                Debug.Log($"[Runebound.Game] summon tier={pick} x={field.x:F2} y={Mathf.Min(field.y, GameRules.MaxSummonYFor(pick)):F2} energy={session.Energy:F1}");
             }
             else SetLog("Chưa đủ năng lượng cho " + name);
         }
@@ -462,7 +463,7 @@ namespace Runebound.Game
             bookText = Header(bookColumn, lines, 22, new Color(0.85f, 0.9f, 0.97f));
             Header(bookColumn,
                 "Vẽ bất kỳ hình nào cũng gây sát thương. Hình phức tạp mạnh hơn; AI nhận ra một trong sáu mẫu với độ tin cậy từ 70% sẽ cộng thêm thưởng theo độ khó của mẫu. "
-                + "Quái đi tới cổng sẽ trừ máu cổng. Vượt 10 màn để thắng.\nNgười thả quái: tiêu năng lượng để thả quái, bot sẽ bắn chặn; giữ cổng tới hết 120 giây thì bên chống thắng.",
+                + "Quái đi tới cổng sẽ trừ máu cổng. Vượt 10 màn để thắng.\nNgười thả quái: tiêu năng lượng để thả quái, bot sẽ bắn chặn; quái càng to càng phải thả xa cổng. Giữ cổng tới hết 120 giây thì bên chống thắng.",
                 17, new Color(0.75f, 0.83f, 0.93f));
             MakeButton(Row(bookColumn), "Quay lại", () => bookPanel.SetActive(false), 20);
             bookPanel.SetActive(false);

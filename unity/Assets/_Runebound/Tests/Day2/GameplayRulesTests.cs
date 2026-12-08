@@ -24,8 +24,17 @@ namespace Runebound.Tests
             Assert.That(GameRules.Runes.Select(r => r.Level), Is.EqualTo(new[] { 2, 1, 3, 3, 4, 5 }));
         }
 
-        [TestCase(0, 2)] [TestCase(2, 3)] [TestCase(3, 3)] [TestCase(6, 5)] [TestCase(9, 6)]
-        public void SummonCostMatchesReference(int tier, int cost) => Assert.That(GameRules.Cost(tier), Is.EqualTo(cost));
+        [TestCase(0, 2)] [TestCase(2, 3)] [TestCase(3, 4)] [TestCase(6, 6)] [TestCase(9, 10)]
+        public void SummonCostMatchesDuelBalance(int tier, int cost) => Assert.That(GameRules.Cost(tier), Is.EqualTo(cost));
+
+        [Test]
+        public void DuelBotAndSummonDepthMatchTunedBalance()
+        {
+            Assert.That(GameRules.BotDamageEasy, Is.EqualTo(26)); Assert.That(GameRules.BotIntervalEasy, Is.EqualTo(1.6f));
+            Assert.That(GameRules.BotDamageHard, Is.EqualTo(40)); Assert.That(GameRules.BotIntervalHard, Is.EqualTo(0.85f));
+            Assert.That(GameRules.MaxSummonYFor(0), Is.EqualTo(0.45f));
+            Assert.That(GameRules.MaxSummonYFor(9), Is.EqualTo(0.225f).Within(1e-5f), "big monsters start further from the gate");
+        }
 
         [Test]
         public void DifficultyModifiersMatchTunedBalance()
@@ -77,6 +86,22 @@ namespace Runebound.Tests
             // dragon level 5 -> min(1.5, 1.1) * 0.9 = 0.99 -> 22 + 15 + 35.64
             Assert.That(GameRules.Damage(0.5f, 5, 0.9f), Is.EqualTo(73));
             Assert.That(GameRules.Damage(1, 5, 1f), Is.EqualTo(92));
+        }
+
+        [Test]
+        public void StraightSwipeGetsNoRuneBonus()
+        {
+            var swipe = One(Line(7));
+            var c = GameRules.Complexity(swipe);
+            Assert.That(c, Is.LessThan(GameRules.MinRuneComplexity));
+            Assert.That(GameRules.IsRecognized(3, 0.9f, c), Is.False, "a swipe the CNN calls Kiếm is still free drawing");
+            Assert.That(GameRules.Damage(c, 3, 0.9f), Is.EqualTo(GameRules.Damage(c, -1, 0)));
+            Assert.That(GameRules.IsRecognized(3, 0.9f, GameRules.MinRuneComplexity), Is.True);
+            var s = Session(Role.Defender);
+            for (var i = 0; i < 400 && s.Monsters.Count == 0; i++) s.Tick(0.05f);
+            var result = s.Fire(swipe, 3, 0.9f);
+            Assert.That(result.Status, Is.EqualTo(FireStatus.Fired));
+            Assert.That(result.Recognized, Is.False);
         }
 
         [Test]
@@ -204,14 +229,14 @@ namespace Runebound.Tests
             Assert.That(s.Energy, Is.EqualTo(10));
             Assert.That(s.Summon(1, 0.5f, 0.2f), Is.False, "tier 1 is not a pick");
             Assert.That(s.Summon(9, 0.5f, 0.9f), Is.True);
-            Assert.That(s.Energy, Is.EqualTo(4));
-            Assert.That(s.Monsters[0].Y, Is.EqualTo(0.45f), "summon y is clamped to the top 45%");
-            Assert.That(s.Summon(9, 0.5f, 0.1f), Is.False, "not enough energy");
-            Assert.That(s.Summon(0, 0.5f, 0.2f), Is.True);
-            Assert.That(s.Energy, Is.EqualTo(2));
+            Assert.That(s.Energy, Is.EqualTo(0));
+            Assert.That(s.Monsters[0].Y, Is.EqualTo(GameRules.MaxSummonYFor(9)).Within(1e-5f), "tier 9 is clamped further back");
+            Assert.That(s.Summon(0, 0.5f, 0.1f), Is.False, "not enough energy");
             Run(s, 2.6f);
-            Assert.That(s.Energy, Is.GreaterThan(4.5f));
+            Assert.That(s.Energy, Is.GreaterThan(2.5f));
             Assert.That(s.Monsters.Any(m => m.Tier == 9 && m.Hp < m.MaxHp), Is.True, "bot shoots the front monster after 2 s");
+            Assert.That(s.Summon(0, 0.5f, 0.9f), Is.True);
+            Assert.That(s.Monsters.Last().Y, Is.EqualTo(0.45f), "tier 0 may still be summoned down to 45%");
         }
 
         [Test]

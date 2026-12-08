@@ -52,6 +52,9 @@ namespace Runebound.Gameplay
         public const float GateY = 0.74f;
         public const float SpawnY = -50f / ReferenceHeight;
         public const float MaxSummonY = 0.45f;
+        /// <summary>Duel balance 08/12/2026: bigger monsters must be summoned further from the gate (tier 9 → 0.225).</summary>
+        public const float SummonDepthPerTier = 0.025f;
+        public static float MaxSummonYFor(int tier) => MaxSummonY - SummonDepthPerTier * tier;
         public const float MinSummonX = 0.08f, MaxSummonX = 0.92f;
         public const float DuelSeconds = 120f;
         public const float MaxEnergy = 10f;
@@ -61,6 +64,11 @@ namespace Runebound.Gameplay
         public const float ProjectileLife = 0.52f;
         public const float RecognitionThreshold = 0.7f;
         public const int MinShotPoints = 5;
+        /// <summary>
+        /// Added 08/12/2026: phone logs show real runes at complexity >= 0.1 while a quick straight swipe stays
+        /// below 0.05 yet the CNN still calls it Kiếm at 0.7-0.9. Below this floor a shot is free drawing.
+        /// </summary>
+        public const float MinRuneComplexity = 0.1f;
 
         public static readonly int[] Picks = { 0, 2, 3, 6, 9 };
 
@@ -89,7 +97,13 @@ namespace Runebound.Gameplay
             new RuneKind("dragon", "Rồng", 5, P(.1f,.75f, .2f,.45f, .4f,.6f, .42f,.24f, .55f,.48f, .72f,.18f, .88f,.35f, .7f,.38f, .86f,.62f, .6f,.7f, .5f,.94f, .3f,.74f, .1f,.75f)),
         };
 
-        public static int Cost(int tier) => 2 + tier / 2;
+        /// <summary>Summon cost per pickable tier (reference 2 + tier/2 = 2/3/3/5/6), see <see cref="Cost"/>.</summary>
+        static readonly int[] Costs = { 2, 0, 3, 4, 0, 0, 6, 0, 0, 10 };
+        public static int Cost(int tier) => Costs[tier];
+
+        /// <summary>Duel bot: one shot every interval at the monster closest to its gate.</summary>
+        public const float BotIntervalEasy = 1.6f, BotIntervalHard = 0.85f;
+        public const int BotDamageEasy = 26, BotDamageHard = 40;
 
         /// <summary>Hard modifiers (tuned 08/12/2026): HP, speed, spawn gap and monster count multipliers.</summary>
         public const float HardHp = 1.0f, HardSpeed = 0.8f, HardGap = 0.9f, HardCount = 1.2f;
@@ -188,13 +202,17 @@ namespace Runebound.Gameplay
         public static int Damage(float complexity, int runeIndex, float probability)
         {
             var bonus = 0f;
-            if (IsRecognized(runeIndex, probability))
+            if (IsRecognized(runeIndex, probability, complexity))
                 bonus = Math.Min(1.5f, Runes[runeIndex].Level * 0.22f) * Math.Min(1f, probability);
             return (int)Math.Round(22 + 30 * complexity + 36 * bonus, MidpointRounding.AwayFromZero);
         }
 
         public static bool IsRecognized(int runeIndex, float probability) =>
             runeIndex >= 0 && runeIndex < Runes.Length && probability >= RecognitionThreshold;
+
+        /// <summary>Recognized and drawn as a shape, not a straight swipe (see <see cref="MinRuneComplexity"/>).</summary>
+        public static bool IsRecognized(int runeIndex, float probability, float complexity) =>
+            IsRecognized(runeIndex, probability) && complexity >= MinRuneComplexity;
 
         /// <summary>Center strokes and scale the larger side to 1, as the reference projectile shape.</summary>
         public static Vec2[][] NormalizeStrokes(IReadOnlyList<IReadOnlyList<Vec2>> strokes)

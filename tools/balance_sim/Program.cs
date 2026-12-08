@@ -15,6 +15,8 @@ static class Program
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         if (args.Length > 0 && args[0] == "waves") { HardWaves(args.Length > 1 ? int.Parse(args[1]) : 200); return 0; }
+        if (args.Length > 0 && args[0] == "trace") { TraceDuel(args[1] == "hard" ? Difficulty.Hard : Difficulty.Easy, int.Parse(args[2])); return 0; }
+        if (args.Length > 0 && args[0] == "duel") { DuelSweep(args.Length > 1 ? int.Parse(args[1]) : 200); return 0; }
         if (args.Length > 0 && args[0] == "quick") { Quick(args.Length > 1 ? int.Parse(args[1]) : 200); return 0; }
         var runs = args.Length > 0 ? int.Parse(args[0]) : 300;
 
@@ -257,21 +259,42 @@ static class Program
             game.Tick(Dt); t += Dt; wait -= Dt;
             if (wait > 0 || game.Ended) continue;
             var tier = pick(game, rng);
-            if (tier >= 0 && game.Summon(tier, 0.1f + 0.8f * (float)rng.NextDouble(), GameRules.MaxSummonY * (0.7f + 0.3f * (float)rng.NextDouble()))) { n++; wait = tapDelay; }
+            if (tier >= 0 && game.Summon(tier, 0.1f + 0.8f * (float)rng.NextDouble(), GameRules.MaxSummonYFor(tier) * (0.7f + 0.3f * (float)rng.NextDouble()))) { n++; wait = tapDelay; }
         }
         return (game.Ended && game.PlayerWon, game.Hp, n);
     }
+
+    static void TraceDuel(Difficulty diff, int tier)
+    {
+        var rng = new Random(1);
+        var g = new GameSession(new GameConfig { Role = Role.Attacker, Difficulty = diff }, rng.NextDouble);
+        int kills = 0, leaks = 0; g.MonsterKilled += _ => kills++; g.GateHit += _ => leaks++;
+        float t = 0, wait = 0, next = 0;
+        while (!g.Ended && t < 125)
+        {
+            g.Tick(Dt); t += Dt; wait -= Dt;
+            if (wait <= 0 && g.Summon(tier, 0.5f, GameRules.MaxSummonYFor(tier))) wait = 0.4f;
+            if (t >= next) { Console.WriteLine($"t={t,5:0} alive={g.Monsters.Count(m => m.Alive),3} kills={kills,3} leaks={leaks,3} hp={g.Hp,5:0} energy={g.Energy:0.0}"); next += 10; }
+        }
+        Console.WriteLine($"end t={t:0} won(attacker)={g.PlayerWon} kills={kills} leaks={leaks}");
+    }
+
+    static readonly Dictionary<GameSession, int> Plan = new Dictionary<GameSession, int>();
 
     static void DuelSweep(int runs)
     {
         Console.WriteLine($"## 5. Đấu với bot (người chơi thả quái, {runs} trận mỗi dòng, chạm cách nhau ≥ 0.4 s)\n");
         var strategies = new (string name, Func<GameSession, Random, int> pick)[]
         {
-            ("Spam tier 0 (2 NL)", (g, r) => g.Energy >= 2 ? 0 : -1),
-            ("Spam tier 2/3 (3 NL)", (g, r) => g.Energy >= 3 ? (r.Next(2) == 0 ? 2 : 3) : -1),
-            ("Dồn tier 6 (5 NL)", (g, r) => g.Energy >= 5 ? 6 : -1),
-            ("Dồn tier 9 (6 NL)", (g, r) => g.Energy >= 6 ? 9 : -1),
-            ("Ngẫu nhiên khi đủ NL", (g, r) => { var t = GameRules.Picks[r.Next(GameRules.Picks.Length)]; return g.Energy >= GameRules.Cost(t) ? t : -1; }),
+            ("Spam tier 0", (g, r) => g.Energy >= GameRules.Cost(0) ? 0 : -1),
+            ("Spam tier 2/3", (g, r) => { var t = r.Next(2) == 0 ? 2 : 3; return g.Energy >= GameRules.Cost(t) ? t : -1; }),
+            ("Dồn tier 6", (g, r) => g.Energy >= GameRules.Cost(6) ? 6 : -1),
+            ("Dồn tier 9", (g, r) => g.Energy >= GameRules.Cost(9) ? 9 : -1),
+            ("Tier 9 dẫn đầu + bầy tier 0", (g, r) => g.Monsters.Any(m => m.Alive && m.Tier == 9) ? (g.Energy >= GameRules.Cost(0) ? 0 : -1) : (g.Energy >= GameRules.Cost(9) ? 9 : -1)),
+            ("Đầy NL rồi xả bầy tier 0", (g, r) => { if (!Plan.ContainsKey(g)) { if (g.Energy < GameRules.MaxEnergy - 0.01f) return -1; Plan[g] = 1; } if (g.Energy >= GameRules.Cost(0)) return 0; Plan.Remove(g); return -1; }),
+            ("Đầy NL rồi xả tier 2/3", (g, r) => { if (!Plan.ContainsKey(g)) { if (g.Energy < GameRules.MaxEnergy - 0.01f) return -1; Plan[g] = 1; } var t = r.Next(2) == 0 ? 2 : 3; if (g.Energy >= GameRules.Cost(t)) return t; Plan.Remove(g); return -1; }),
+            ("Tier 6 dẫn đầu + bầy tier 0", (g, r) => g.Monsters.Any(m => m.Alive && m.Tier == 6) ? (g.Energy >= GameRules.Cost(0) ? 0 : -1) : (g.Energy >= GameRules.Cost(6) ? 6 : -1)),
+            ("Ngẫu nhiên (chọn rồi để dành NL)", (g, r) => { if (!Plan.TryGetValue(g, out var t)) Plan[g] = t = GameRules.Picks[r.Next(GameRules.Picks.Length)]; if (g.Energy < GameRules.Cost(t)) return -1; Plan.Remove(g); return t; }),
         };
         Console.WriteLine("| Chiến thuật | Độ khó bot | Người chơi thắng % | HP cổng bot cuối TB | Quái thả TB |");
         Console.WriteLine("| --- | --- | --- | --- | --- |");
@@ -281,6 +304,6 @@ static class Program
                 var rs = Enumerable.Range(0, runs).Select(s => PlayDuel(diff, pick, 0.4f, 9000 + s)).ToList();
                 Console.WriteLine($"| {name} | {(diff == Difficulty.Easy ? "Dễ" : "Khó")} | {100.0 * rs.Count(r => r.attackerWon) / runs:0} | {rs.Average(r => Math.Max(0, r.hp)):0} | {rs.Average(r => r.summoned):0.0} |");
             }
-        Console.WriteLine("\nGhi chú: chế độ đấu, mỗi quái lọt cổng trừ 8 + 2·tier HP; bot bắn 22 dmg/1.8 s (Dễ) hoặc 38 dmg/1 s (Khó), chỉ nhắm quái đã qua y = 0.12.");
+        Console.WriteLine($"\nGhi chú: chế độ đấu, mỗi quái lọt cổng trừ 8 + 2·tier HP; giá quái {string.Join(", ", GameRules.Picks.Select(GameRules.Cost))} NL; bot bắn {GameRules.BotDamageEasy} dmg/{GameRules.BotIntervalEasy} s (Dễ) hoặc {GameRules.BotDamageHard} dmg/{GameRules.BotIntervalHard} s (Khó), chỉ nhắm quái đã qua y = 0.12.");
     }
 }
