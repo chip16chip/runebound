@@ -27,8 +27,18 @@ namespace Runebound.Gameplay
 
     public readonly struct Modifiers
     {
-        public readonly float Hp, Speed, Gap;
-        public Modifiers(float hp, float speed, float gap) { Hp = hp; Speed = speed; Gap = gap; }
+        public readonly float Hp, Speed, Gap, Count;
+        /// <summary>Monsters enter from the top, left and right edges at varied depths instead of only the far edge.</summary>
+        public readonly bool VariedSpawns;
+        public Modifiers(float hp, float speed, float gap, float count = 1f, bool variedSpawns = false)
+        { Hp = hp; Speed = speed; Gap = gap; Count = count; VariedSpawns = variedSpawns; }
+    }
+
+    /// <summary>Where a monster enters and the gate x it walks toward (normalized field units).</summary>
+    public readonly struct SpawnPoint
+    {
+        public readonly float X, Y, TargetX;
+        public SpawnPoint(float x, float y, float targetX) { X = x; Y = y; TargetX = targetX; }
     }
 
     /// <summary>
@@ -46,7 +56,8 @@ namespace Runebound.Gameplay
         public const float DuelSeconds = 120f;
         public const float MaxEnergy = 10f;
         public const float EnergyPerSecond = 1.1f;
-        public const float WaveHeal = 12f;
+        /// <summary>Tuned 08/12/2026 (reference 12): gate HP restored after each cleared wave.</summary>
+        public const float WaveHeal = 25f;
         public const float ProjectileLife = 0.52f;
         public const float RecognitionThreshold = 0.7f;
         public const int MinShotPoints = 5;
@@ -80,19 +91,62 @@ namespace Runebound.Gameplay
 
         public static int Cost(int tier) => 2 + tier / 2;
 
+        /// <summary>Hard modifiers (tuned 08/12/2026): HP, speed, spawn gap and monster count multipliers.</summary>
+        public const float HardHp = 1.0f, HardSpeed = 0.8f, HardGap = 0.9f, HardCount = 1.2f;
+
         public static Modifiers Mod(bool duel, Difficulty difficulty)
         {
             if (duel) return new Modifiers(1f, 1f, 1f);
-            return difficulty == Difficulty.Hard ? new Modifiers(1.25f, 1.2f, 0.75f) : new Modifiers(0.8f, 0.75f, 1.15f);
+            // Tuned 08/12/2026 from phone play + tools/balance_sim (reference Hard 1.25/1.2/0.75, Easy 0.8/0.75/1.15).
+            // Hard also spawns 1.2x normal monsters from varied edges/depths, a wider tier mix and a boss rush in waves 8-10.
+            return difficulty == Difficulty.Hard ? new Modifiers(HardHp, HardSpeed, HardGap, HardCount, true) : new Modifiers(0.7f, 0.7f, 1.2f);
         }
 
         public static int SpawnCount(int wave) => 2 + wave;
+        public static int SpawnCount(int wave, Modifiers mod) => (int)Math.Round(SpawnCount(wave) * mod.Count, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// Hard tier mix (08/12/2026): a wider random spread of 3 tiers climbing 0.3 per wave, capped below the boss
+        /// tiers, so a wave mixes small and mid monsters instead of one size. Easy keeps <see cref="SpawnTier"/>.
+        /// </summary>
+        public static int VariedSpawnTier(int wave, double random01) => Math.Min(7, (int)Math.Floor((wave - 1) * 0.3 + random01 * 3));
+
+        /// <summary>Hard only: the last waves end with a boss rush (wave 8: 2, wave 9: 3, wave 10: 4 bosses).</summary>
+        public static int BossCount(int wave, Modifiers mod) => mod.VariedSpawns && wave >= FirstBossWave ? wave - FirstBossWave + 2 : 0;
+        /// <summary>Normal monsters plus bosses; bosses are the last spawns of the wave.</summary>
+        public static int TotalSpawns(int wave, Modifiers mod) => SpawnCount(wave, mod) + BossCount(wave, mod);
+        /// <summary>Bosses alternate Rồng Con (8) and Vua Kẹo (9).</summary>
+        public static int BossTier(int index) => index % 2 == 0 ? 8 : 9;
+        public const int FirstBossWave = 8;
+        /// <summary>Spawn gap after each boss is this many normal gaps, so bosses arrive in a spread-out rush.</summary>
+        public const float BossGapMultiplier = 2f;
+        /// <summary>Boss multipliers on top of the tier: Rồng Con 155 → 388 HP, Vua Kẹo 230 → 575 HP; slower, heavier gate hit.</summary>
+        public const float BossHp = 2.5f, BossSpeed = 0.55f, BossGateDamage = 20f;
+
+        /// <summary>
+        /// Hard spawn (added 08/12/2026 from phone feedback): half the monsters enter from the top edge at a random
+        /// depth down to y = 0.35, a quarter from each side edge at y 0.05–0.45, all walking toward a gate x in 0.3–0.7.
+        /// Inputs are independent uniform randoms in [0,1).
+        /// </summary>
+        public static SpawnPoint VariedSpawn(double side, double along, double depth, double target)
+        {
+            var targetX = 0.3f + 0.4f * (float)target;
+            if (side < 0.5) return new SpawnPoint(0.1f + 0.8f * (float)along, SpawnY + (NearSpawnY - SpawnY) * (float)depth, targetX);
+            var y = 0.05f + 0.4f * (float)depth;
+            return new SpawnPoint(side < 0.75 ? -SideSpawnInset : 1 + SideSpawnInset, y, targetX);
+        }
+
+        public const float NearSpawnY = 0.35f;
+        public const float SideSpawnInset = 0.05f;
         public static float SpawnGap(int wave, Modifiers mod) => Math.Max(0.5f, 1.8f - wave * 0.09f) * mod.Gap;
-        public static int SpawnTier(int wave, double random01) => Math.Min(9, (int)Math.Floor((wave - 1) * 0.96 + random01 * 2));
-        public static float MonsterHp(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].Hp * (1 + (duel ? 0 : wave - 1) * 0.09f) * mod.Hp;
-        /// <summary>Speed in field heights per second.</summary>
-        public static float MonsterSpeed(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].SpeedPx * (1 + (duel ? 0 : wave - 1) * 0.055f) * mod.Speed / ReferenceHeight;
+        /// <summary>Tuned 08/12/2026: tiers climb 0.4 per wave (reference 0.96), so wave 10 spawns tiers 3–5.</summary>
+        public static int SpawnTier(int wave, double random01) => Math.Min(9, (int)Math.Floor((wave - 1) * 0.4 + random01 * 2));
+        /// <summary>Tuned 08/12/2026: no per-wave HP growth (reference +9 %/wave); waves get harder through tier and count.</summary>
+        public static float MonsterHp(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].Hp * mod.Hp;
+        /// <summary>Speed in field heights per second. Tuned 08/12/2026: no per-wave growth (reference +5.5 %/wave).</summary>
+        public static float MonsterSpeed(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].SpeedPx * mod.Speed / ReferenceHeight;
         public static float GateDamage(bool duel, int tier) => duel ? 8 + tier * 2 : 12;
+        public static float GateDamage(bool duel, int tier, bool boss) => boss ? BossGateDamage : GateDamage(duel, tier);
         public static int KillScore(int wave) => 20 + wave * 5;
 
         /// <summary>Reference complexity: path length over bounding diagonal, sharp turns and stroke count, clamped to [0,1].</summary>
@@ -127,15 +181,16 @@ namespace Runebound.Gameplay
         }
 
         /// <summary>
-        /// Reference formula round(14 + 30c + 18·bonus). The k-NN vote quality is replaced by the CNN
-        /// softmax probability, and only labels at or above the 0.7 threshold count as recognized.
+        /// round(22 + 30c + 36·bonus); reference was round(14 + 30c + 18·bonus), raised 08/12/2026 after phone
+        /// play so recognized runes matter more than raw complexity. The k-NN vote quality is replaced by the
+        /// CNN softmax probability, and only labels at or above the 0.7 threshold count as recognized.
         /// </summary>
         public static int Damage(float complexity, int runeIndex, float probability)
         {
             var bonus = 0f;
             if (IsRecognized(runeIndex, probability))
                 bonus = Math.Min(1.5f, Runes[runeIndex].Level * 0.22f) * Math.Min(1f, probability);
-            return (int)Math.Round(14 + 30 * complexity + 18 * bonus, MidpointRounding.AwayFromZero);
+            return (int)Math.Round(22 + 30 * complexity + 36 * bonus, MidpointRounding.AwayFromZero);
         }
 
         public static bool IsRecognized(int runeIndex, float probability) =>

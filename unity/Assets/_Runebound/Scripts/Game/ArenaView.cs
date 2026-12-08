@@ -71,7 +71,7 @@ namespace Runebound.Game
             foreach (var m in session.Monsters)
             {
                 if (!monsters.TryGetValue(m, out var visual)) monsters[m] = visual = CreateMonster(m);
-                var radius = m.Tier == 9 ? 0.045f : 0.03f;
+                var radius = Radius(m);
                 visual.Body.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
                 var fraction = Mathf.Clamp01(m.Hp / m.MaxHp);
                 visual.BarFill.localScale = new Vector3(fraction, 1, 1);
@@ -99,12 +99,15 @@ namespace Runebound.Game
             }
         }
 
+        /// <summary>Size grows with tier so waves read as varied; bosses are 1.7x larger.</summary>
+        static float Radius(Monster m) => (0.022f + m.Tier * 0.0026f) * (m.Boss ? 1.7f : 1f);
+
         MonsterVisual CreateMonster(Monster m)
         {
             var kind = GameRules.Monsters[m.Tier];
-            var radius = m.Tier == 9 ? 0.045f : 0.03f;
+            var radius = Radius(m);
             var body = Primitive(m.Tier % 3 == 1 ? PrimitiveType.Capsule : m.Tier % 3 == 2 ? PrimitiveType.Cube : PrimitiveType.Sphere, kind.Color);
-            body.name = kind.Name;
+            body.name = m.Boss ? "Boss " + kind.Name : kind.Name;
             body.SetParent(root, false);
             body.localScale = Vector3.one * radius * 2;
             var eyes = Primitive(PrimitiveType.Cube, "#1d2744");
@@ -119,7 +122,7 @@ namespace Runebound.Game
             back.SetParent(bar, false);
             var fill = new GameObject("Fill").transform;
             fill.SetParent(bar, false);
-            var fillQuad = Primitive(PrimitiveType.Quad, "#7ce2a9");
+            var fillQuad = Primitive(PrimitiveType.Quad, m.Boss ? "#ff6b6b" : "#7ce2a9");
             fillQuad.SetParent(fill, false);
             return new MonsterVisual { Body = body, Bar = bar, BarFill = fill };
         }

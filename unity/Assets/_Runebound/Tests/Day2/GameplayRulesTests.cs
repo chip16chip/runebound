@@ -28,26 +28,31 @@ namespace Runebound.Tests
         public void SummonCostMatchesReference(int tier, int cost) => Assert.That(GameRules.Cost(tier), Is.EqualTo(cost));
 
         [Test]
-        public void DifficultyModifiersMatchReference()
+        public void DifficultyModifiersMatchTunedBalance()
         {
             var easy = GameRules.Mod(false, Difficulty.Easy); var hard = GameRules.Mod(false, Difficulty.Hard); var duel = GameRules.Mod(true, Difficulty.Hard);
-            Assert.That(new[] { easy.Hp, easy.Speed, easy.Gap }, Is.EqualTo(new[] { 0.8f, 0.75f, 1.15f }));
-            Assert.That(new[] { hard.Hp, hard.Speed, hard.Gap }, Is.EqualTo(new[] { 1.25f, 1.2f, 0.75f }));
+            Assert.That(new[] { easy.Hp, easy.Speed, easy.Gap }, Is.EqualTo(new[] { 0.7f, 0.7f, 1.2f }));
+            Assert.That(new[] { hard.Hp, hard.Speed, hard.Gap }, Is.EqualTo(new[] { 1f, 0.8f, 0.9f }));
+            Assert.That(hard.Count, Is.EqualTo(1.2f)); Assert.That(hard.VariedSpawns, Is.True);
+            Assert.That(easy.Count, Is.EqualTo(1f)); Assert.That(easy.VariedSpawns, Is.False); Assert.That(duel.VariedSpawns, Is.False);
             Assert.That(new[] { duel.Hp, duel.Speed, duel.Gap }, Is.EqualTo(new[] { 1f, 1f, 1f }));
         }
 
         [Test]
-        public void WaveScalingMatchesReference()
+        public void WaveScalingMatchesTunedBalance()
         {
             var mod = GameRules.Mod(false, Difficulty.Hard);
-            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55 * (1 + 4 * 0.09f) * 1.25f).Within(1e-4));
-            Assert.That(GameRules.MonsterSpeed(3, 5, false, mod), Is.EqualTo(37 * (1 + 4 * 0.055f) * 1.2f / 720f).Within(1e-6));
+            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55f).Within(1e-4), "no per-wave HP growth");
+            Assert.That(GameRules.MonsterSpeed(3, 5, false, mod), Is.EqualTo(37 * 0.8f / 720f).Within(1e-6), "no per-wave speed growth");
             Assert.That(GameRules.MonsterHp(3, 5, true, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(55).Within(1e-4));
             Assert.That(GameRules.SpawnCount(1), Is.EqualTo(3)); Assert.That(GameRules.SpawnCount(10), Is.EqualTo(12));
-            Assert.That(GameRules.SpawnGap(10, mod), Is.EqualTo(0.9f * 0.75f).Within(1e-5));
+            Assert.That(GameRules.SpawnGap(10, mod), Is.EqualTo(0.9f * 0.9f).Within(1e-5));
+            Assert.That(GameRules.SpawnCount(10, mod), Is.EqualTo(14)); Assert.That(GameRules.SpawnCount(1, mod), Is.EqualTo(4));
+            Assert.That(GameRules.SpawnCount(10, GameRules.Mod(false, Difficulty.Easy)), Is.EqualTo(12));
             Assert.That(GameRules.SpawnGap(20, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(0.5f));
             Assert.That(GameRules.SpawnTier(1, 0.0), Is.EqualTo(0)); Assert.That(GameRules.SpawnTier(1, 0.99), Is.EqualTo(1));
-            Assert.That(GameRules.SpawnTier(10, 0.99), Is.EqualTo(9));
+            Assert.That(GameRules.SpawnTier(10, 0.0), Is.EqualTo(3)); Assert.That(GameRules.SpawnTier(10, 0.99), Is.EqualTo(5));
+            Assert.That(GameRules.WaveHeal, Is.EqualTo(25f));
             Assert.That(GameRules.GateDamage(false, 9), Is.EqualTo(12)); Assert.That(GameRules.GateDamage(true, 9), Is.EqualTo(26));
             Assert.That(GameRules.KillScore(3), Is.EqualTo(35));
         }
@@ -64,14 +69,14 @@ namespace Runebound.Tests
         }
 
         [Test]
-        public void DamageUsesReferenceFormulaAndThreshold()
+        public void DamageUsesTunedFormulaAndThreshold()
         {
-            Assert.That(GameRules.Damage(0, -1, 0), Is.EqualTo(14));
-            Assert.That(GameRules.Damage(1, -1, 0), Is.EqualTo(44));
-            Assert.That(GameRules.Damage(0.5f, 5, 0.69f), Is.EqualTo(29), "below 0.7 is free drawing, no bonus");
-            // dragon level 5 -> min(1.5, 1.1) * 0.9 = 0.99 -> 14 + 15 + 17.82
-            Assert.That(GameRules.Damage(0.5f, 5, 0.9f), Is.EqualTo(47));
-            Assert.That(GameRules.Damage(1, 5, 1f), Is.EqualTo(64));
+            Assert.That(GameRules.Damage(0, -1, 0), Is.EqualTo(22));
+            Assert.That(GameRules.Damage(1, -1, 0), Is.EqualTo(52));
+            Assert.That(GameRules.Damage(0.5f, 5, 0.69f), Is.EqualTo(37), "below 0.7 is free drawing, no bonus");
+            // dragon level 5 -> min(1.5, 1.1) * 0.9 = 0.99 -> 22 + 15 + 35.64
+            Assert.That(GameRules.Damage(0.5f, 5, 0.9f), Is.EqualTo(73));
+            Assert.That(GameRules.Damage(1, 5, 1f), Is.EqualTo(92));
         }
 
         [Test]
@@ -127,6 +132,47 @@ namespace Runebound.Tests
             Assert.That(killed, Is.EqualTo(1));
             Assert.That(s.Score, Is.EqualTo(GameRules.KillScore(1)));
             Assert.That(s.Remaining, Is.EqualTo(GameRules.SpawnCount(1) - 1));
+        }
+
+        [Test]
+        public void HardEndsLastWavesWithSpacedBossRush()
+        {
+            var hard = GameRules.Mod(false, Difficulty.Hard); var easy = GameRules.Mod(false, Difficulty.Easy);
+            Assert.That(new[] { 7, 8, 9, 10 }.Select(w => GameRules.BossCount(w, hard)), Is.EqualTo(new[] { 0, 2, 3, 4 }));
+            Assert.That(GameRules.BossCount(10, easy), Is.EqualTo(0)); Assert.That(GameRules.BossCount(10, GameRules.Mod(true, Difficulty.Hard)), Is.EqualTo(0));
+            Assert.That(GameRules.TotalSpawns(10, hard), Is.EqualTo(18)); Assert.That(GameRules.TotalSpawns(10, easy), Is.EqualTo(12));
+            Assert.That(new[] { 0, 1, 2 }.Select(GameRules.BossTier), Is.EqualTo(new[] { 8, 9, 8 }));
+            Assert.That(GameRules.GateDamage(false, 9, true), Is.EqualTo(GameRules.BossGateDamage)); Assert.That(GameRules.GateDamage(false, 9, false), Is.EqualTo(12));
+            Assert.That(GameRules.VariedSpawnTier(1, 0.0), Is.EqualTo(0)); Assert.That(GameRules.VariedSpawnTier(1, 0.99), Is.EqualTo(2));
+            Assert.That(GameRules.VariedSpawnTier(10, 0.0), Is.EqualTo(2)); Assert.That(GameRules.VariedSpawnTier(10, 0.99), Is.EqualTo(5));
+        }
+
+        [Test]
+        public void VariedSpawnCoversTopNearAndBothSides()
+        {
+            var top = GameRules.VariedSpawn(0.1, 0.5, 1, 0.5);
+            Assert.That(top.X, Is.EqualTo(0.5f).Within(1e-5)); Assert.That(top.Y, Is.EqualTo(GameRules.NearSpawnY).Within(1e-5));
+            Assert.That(GameRules.VariedSpawn(0.1, 0.5, 0, 0.5).Y, Is.EqualTo(GameRules.SpawnY).Within(1e-5));
+            var left = GameRules.VariedSpawn(0.6, 0, 0.5, 0); var right = GameRules.VariedSpawn(0.9, 0, 0.5, 1);
+            Assert.That(left.X, Is.LessThan(0)); Assert.That(right.X, Is.GreaterThan(1));
+            Assert.That(left.Y, Is.InRange(0.05f, 0.45f)); Assert.That(left.TargetX, Is.EqualTo(0.3f).Within(1e-5)); Assert.That(right.TargetX, Is.EqualTo(0.7f).Within(1e-5));
+        }
+
+        [Test]
+        public void EasyKeepsFarEdgeStraightSpawnsAndHardWalksTowardGate()
+        {
+            var easy = Session(Role.Defender);
+            easy.Tick(0.02f);
+            Assert.That(easy.Monsters[0].Y, Is.EqualTo(GameRules.SpawnY).Within(0.01f));
+            Assert.That(easy.Monsters[0].DirX, Is.EqualTo(0)); Assert.That(easy.Monsters[0].DirY, Is.EqualTo(1));
+
+            var values = new Queue<double>(new[] { 0.0, 0.8, 0.0, 0.5, 0.0, 0.0 }); // tier, side=right, along, depth, target=0.3, wiggle
+            var hard = new GameSession(new GameConfig { Role = Role.Defender, Difficulty = Difficulty.Hard }, () => values.Count > 0 ? values.Dequeue() : 0.0);
+            hard.Tick(0.02f);
+            var m = hard.Monsters[0];
+            Assert.That(m.X, Is.GreaterThan(1)); Assert.That(m.DirX, Is.LessThan(0)); Assert.That(m.DirY, Is.GreaterThan(0));
+            Assert.That(m.DirX * m.DirX + m.DirY * m.DirY, Is.EqualTo(1).Within(1e-4));
+            Assert.That(hard.Remaining, Is.EqualTo(GameRules.SpawnCount(1, hard.Mod)));
         }
 
         [Test]

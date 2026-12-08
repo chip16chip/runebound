@@ -337,3 +337,10 @@ Kiểm chứng: EditMode 60/60 PASS; Play mode Editor sân 3D chạy được v�
 - Thử APK trên POCO X4 GT (phải gỡ app AR Fix vì khác chữ ký): khởi động, AR, ra nền/quay lại, xoay màn hình đạt; phòng thủ Dễ thua màn 4, Khó thua màn 5; thả quái thắng bot Dễ.
 - Sửa lỗi `SphereCollider/CapsuleCollider doesn't exist` (57 lần) bằng `link.xml`; APK `Runebound-Day2-Game-ColliderFix.apk` trên điện thoại 0 lỗi. Thêm `Day2AndroidBuild` để build từ dòng lệnh.
 - Còn mở: vạch thẳng ngắn được nhận là Kiếm (spam được), cân bằng, công thức sát thương. Chi tiết `20_DAY2_GAMEPLAY.md`, checklist `21_DAY2_CHECKLIST.md`.
+
+### 08/12/2026 — Cân bằng theo phản hồi chơi thật, mức Khó và quái khủng
+
+- Sát thương `round(22 + 30c + 36·bonus)`; bỏ tăng HP/tốc độ theo màn, tier 0,4/màn, hồi cổng 25/màn; Dễ 0,7/0,7/1,2. Mức Dễ người chơi thật thắng 10/10, cổng 100 HP.
+- Mức Khó: quái vào từ rìa xa (độ sâu ngẫu nhiên), cạnh trái và phải; 3 tier ngẫu nhiên, ×1,2 quái; quái khủng cuối màn 8/9/10 (2/3/4 con, Rồng Con 388 HP, Vua Kẹo 575 HP, to ×1,7, chậm, trừ 20 HP). Lần chơi cuối: thua màn 10, hạ 2/9 quái khủng. Người dùng chốt giữ mức này.
+- Mô phỏng thêm hồ sơ người chơi theo log thật, lệnh `quick` và `waves`. EditMode 62/63 (test shader Ngày 1 chỉ fail ở batchmode). APK cuối `builds/Android/Runebound-Day2-Game-Boss2.apk`. Chi tiết `20_DAY2_GAMEPLAY.md`, `22_DAY2_BALANCE_SIM.md`.
+- Còn mở: vạch thẳng ngắn = Kiếm, chế độ đấu với bot lệch, Tia chớp nhận kém.

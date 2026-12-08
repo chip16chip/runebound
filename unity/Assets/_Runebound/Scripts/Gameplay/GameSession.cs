@@ -15,6 +15,10 @@ namespace Runebound.Gameplay
     public sealed class Monster
     {
         public int Id; public int Tier; public float X, Y, Hp, MaxHp, Speed, Wiggle;
+        /// <summary>Unit walking direction in field units; (0, 1) is straight toward the gate.</summary>
+        public float DirX, DirY = 1;
+        /// <summary>Boss of the Hard boss rush: more HP, slower, bigger gate damage.</summary>
+        public bool Boss;
         public bool Alive => Hp > 0;
     }
 
@@ -59,7 +63,7 @@ namespace Runebound.Gameplay
         public bool PlayerWon => Config.Role == Role.Defender ? DefenderWon : !DefenderWon;
         public IReadOnlyList<Monster> Monsters => monsters;
         public IReadOnlyList<Projectile> Projectiles => projectiles;
-        public int Remaining => Config.Duel ? monsters.Count : Math.Max(0, GameRules.SpawnCount(Wave) - Killed);
+        public int Remaining => Config.Duel ? monsters.Count : Math.Max(0, GameRules.TotalSpawns(Wave, Mod) - Killed);
 
         public event Action<Monster> MonsterKilled;
         public event Action<Monster> GateHit;
@@ -87,21 +91,31 @@ namespace Runebound.Gameplay
             else
             {
                 spawnClock -= dt;
-                if (Spawned < GameRules.SpawnCount(Wave) && spawnClock <= 0)
+                if (Spawned < GameRules.TotalSpawns(Wave, Mod) && spawnClock <= 0)
                 {
-                    AddMonster(GameRules.SpawnTier(Wave, random()), 0.1f + (float)random() * 0.8f, GameRules.SpawnY);
+                    if (Mod.VariedSpawns)
+                    {
+                        var normal = GameRules.SpawnCount(Wave, Mod);
+                        var boss = Spawned >= normal;
+                        var tier = boss ? GameRules.BossTier(Spawned - normal) : GameRules.VariedSpawnTier(Wave, random());
+                        double side = random(), along = random(), depth = random(), target = random();
+                        // Bosses always march in from the far edge so the player sees them coming.
+                        var p = boss ? GameRules.VariedSpawn(0, along, 0, target) : GameRules.VariedSpawn(side, along, depth, target);
+                        AddMonster(tier, p.X, p.Y, p.TargetX, boss);
+                    }
+                    else AddMonster(GameRules.SpawnTier(Wave, random()), 0.1f + (float)random() * 0.8f, GameRules.SpawnY);
                     Spawned++;
-                    spawnClock = GameRules.SpawnGap(Wave, Mod);
+                    spawnClock = GameRules.SpawnGap(Wave, Mod) * (Spawned > GameRules.SpawnCount(Wave, Mod) ? GameRules.BossGapMultiplier : 1);
                 }
             }
 
             foreach (var m in monsters)
             {
-                m.Y += m.Speed * dt;
-                m.X += (float)Math.Sin(clock * 1.5 + m.Wiggle) * dt * 8 / GameRules.ReferenceHeight;
+                m.Y += m.Speed * m.DirY * dt;
+                m.X += m.Speed * m.DirX * dt + (float)Math.Sin(clock * 1.5 + m.Wiggle) * dt * 8 / GameRules.ReferenceHeight;
                 if (m.Y > GameRules.GateY && m.Alive)
                 {
-                    Hp -= GameRules.GateDamage(Config.Duel, m.Tier);
+                    Hp -= GameRules.GateDamage(Config.Duel, m.Tier, m.Boss);
                     m.Hp = 0;
                     GateHit?.Invoke(m);
                     if (Hp <= 0) { Finish(false); return; }
@@ -132,7 +146,7 @@ namespace Runebound.Gameplay
                 if (Hp <= 0) Finish(false);
                 else if (TimeLeft <= 0) Finish(true);
             }
-            else if (Spawned >= GameRules.SpawnCount(Wave) && monsters.Count == 0) NextWave();
+            else if (Spawned >= GameRules.TotalSpawns(Wave, Mod) && monsters.Count == 0) NextWave();
         }
 
         /// <summary>Defender shot from the player's strokes. runeIndex/probability come from the CNN (-1 if unavailable).</summary>
@@ -189,10 +203,17 @@ namespace Runebound.Gameplay
             projectiles.Add(new Projectile { Id = ++nextId, Target = target, TargetX = target.X, TargetY = target.Y, Damage = damage, Shape = shape, Recognized = recognized });
         }
 
-        void AddMonster(int tier, float x, float y)
+        void AddMonster(int tier, float x, float y, float? targetX = null, bool boss = false)
         {
-            var hp = GameRules.MonsterHp(tier, Wave, Config.Duel, Mod);
-            monsters.Add(new Monster { Id = ++nextId, Tier = tier, X = x, Y = y, Hp = hp, MaxHp = hp, Speed = GameRules.MonsterSpeed(tier, Wave, Config.Duel, Mod), Wiggle = (float)random() * 10 });
+            var hp = GameRules.MonsterHp(tier, Wave, Config.Duel, Mod) * (boss ? GameRules.BossHp : 1);
+            var speed = GameRules.MonsterSpeed(tier, Wave, Config.Duel, Mod) * (boss ? GameRules.BossSpeed : 1);
+            var m = new Monster { Id = ++nextId, Tier = tier, Boss = boss, X = x, Y = y, Hp = hp, MaxHp = hp, Speed = speed, Wiggle = (float)random() * 10 };
+            if (targetX.HasValue)
+            {
+                double dx = targetX.Value - x, dy = GameRules.GateY - y, len = Math.Sqrt(dx * dx + dy * dy);
+                if (len > 1e-4) { m.DirX = (float)(dx / len); m.DirY = (float)(dy / len); }
+            }
+            monsters.Add(m);
         }
 
         void NextWave()

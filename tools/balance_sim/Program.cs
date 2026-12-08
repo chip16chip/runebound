@@ -14,6 +14,8 @@ static class Program
     static int Main(string[] args)
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        if (args.Length > 0 && args[0] == "waves") { HardWaves(args.Length > 1 ? int.Parse(args[1]) : 200); return 0; }
+        if (args.Length > 0 && args[0] == "quick") { Quick(args.Length > 1 ? int.Parse(args[1]) : 200); return 0; }
         var runs = args.Length > 0 ? int.Parse(args[0]) : 300;
 
         foreach (var profile in Profiles) { Input = profile; DamageTable(); }
@@ -68,6 +70,49 @@ static class Program
     }
 
     static float Gauss(Random rng) => (float)(Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble()));
+
+    // ---------- Quick tuning view (calibrated to the 08/12 phone sessions) ----------
+
+    /// <summary>Phone logs: complexity 0.3–0.7 per rune (fast profile), ~2.2–3 s per shot, 58–72 % recognized.</summary>
+    static Player[] QuickPlayers => new[]
+    {
+        new Player { Name = "Bạn (phiên 08/12 13:00): 1.1s/hình, nhận 93%", DrawSeconds = 1.1f, RecognizeRate = .93f, Runes = AllRunes },
+        new Player { Name = "Rất nhanh (như phiên 08/12 12:18): 1.2s/hình, nhận 83%", DrawSeconds = 1.2f, RecognizeRate = .83f, Runes = AllRunes },
+        new Player { Name = "Giỏi: 1.8s/hình, nhận 90%", DrawSeconds = 1.8f, RecognizeRate = .9f, Runes = AllRunes },
+        new Player { Name = "Trung bình: 2.5s/hình, nhận 75%", DrawSeconds = 2.5f, RecognizeRate = .75f, Runes = AllRunes },
+        new Player { Name = "Mới chơi: 3.5s/hình, nhận 60%", DrawSeconds = 3.5f, RecognizeRate = .6f, Runes = AllRunes },
+    };
+
+    static void Quick(int runs)
+    {
+        Input = Profiles[0];
+        DamageTable();
+        Console.WriteLine($"| Người chơi | Dễ thắng % | Dễ màn TB | Khó thắng % | Khó màn TB | Khó HP cuối (thắng) |");
+        Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+        foreach (var pl in QuickPlayers)
+        {
+            var e = Enumerable.Range(0, runs).Select(s => PlayDefender(Difficulty.Easy, pl, 7000 + s)).ToList();
+            var h = Enumerable.Range(0, runs).Select(s => PlayDefender(Difficulty.Hard, pl, 7000 + s)).ToList();
+            string HpWin(List<DefenderResult> l) => l.Any(r => r.Won) ? l.Where(r => r.Won).Average(r => r.Hp).ToString("0") : "–";
+            Console.WriteLine($"| {pl.Name} | {100.0 * e.Count(r => r.Won) / runs:0} | {e.Average(r => r.Won ? 11 : r.Wave):0.0} | {100.0 * h.Count(r => r.Won) / runs:0} | {h.Average(r => r.Won ? 11 : r.Wave):0.0} | {HpWin(h)} |");
+        }
+        Console.WriteLine("\n(Màn TB: 11 = thắng cả 10 màn)");
+    }
+
+    /// <summary>Per-wave survival and gate hits on Hard for the quick players.</summary>
+    static void HardWaves(int runs)
+    {
+        Input = Profiles[0];
+        Console.WriteLine("| Màn | " + string.Join(" | ", QuickPlayers.Take(3).Select(p => p.Name.Split(':')[0] + ": còn sống % / trúng TB")) + " |");
+        Console.WriteLine("| --- | --- | --- | --- |");
+        var all = QuickPlayers.Take(3).Select(pl => Enumerable.Range(0, runs).Select(s => PlayDefender(Difficulty.Hard, pl, 7000 + s)).ToList()).ToList();
+        for (var w = 1; w <= GameRules.Waves; w++)
+            Console.WriteLine($"| {w} | " + string.Join(" | ", all.Select(l =>
+            {
+                var a = l.Where(r => r.Won || r.Wave >= w).ToList();
+                return $"{100.0 * a.Count / l.Count:0} / {(a.Count == 0 ? 0 : a.Average(r => r.HitsInWave[w])):0.0}";
+            })) + " |");
+    }
 
     // ---------- 1. Damage per rune ----------
 

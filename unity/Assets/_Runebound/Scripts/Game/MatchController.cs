@@ -89,8 +89,13 @@ namespace Runebound.Game
         void StartMatch()
         {
             session = new GameSession(new GameConfig { Role = config.Role, Difficulty = config.Difficulty }, random.NextDouble);
-            session.WaveStarted += wave => SetLog($"Màn {wave}: quái khỏe và nhanh hơn. Cổng hồi 12 HP.");
-            session.GateHit += m => Debug.Log($"[Runebound.Game] gate_hit tier={m.Tier} hp={session.Hp:F0}");
+            session.WaveStarted += wave =>
+            {
+                var bosses = GameRules.BossCount(wave, session.Mod);
+                SetLog($"Màn {wave}: cổng hồi {GameRules.WaveHeal:F0} HP." + (bosses > 0 ? $" Cuối màn có {bosses} quái khủng!" : ""));
+            };
+            session.GateHit += m => Debug.Log($"[Runebound.Game] gate_hit tier={m.Tier} boss={m.Boss} wave={session.Wave} hp={session.Hp:F0}");
+            session.MonsterKilled += m => { if (m.Boss) Debug.Log($"[Runebound.Game] boss_killed tier={m.Tier} wave={session.Wave}"); };
             session.Finished += OnFinished;
             view.Clear();
             ClearDrawing();

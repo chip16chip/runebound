@@ -41,7 +41,88 @@ Lưu ý: `.gitignore` đang bỏ qua `*.csproj`, nên khi commit cần `git add 
 | Sát thương phụ thuộc tốc độ vẽ | Lấy mẫu lại nét theo khoảng cách cố định trước khi tính độ phức tạp, hoặc giảm trọng số độ phức tạp, tăng trọng số nhận diện | Bảng mục 1 cho ra cùng sát thương ở cả 3 hồ sơ vẽ |
 | Đấu: dồn tier 9 luôn thắng, bot Dễ luôn thua | Tăng giá tier 9 hoặc HP cổng ở chế độ đấu; bot Dễ bắn nhanh hơn | Mục 5: không chiến thuật nào thắng > 80% với bot Khó |
 
-## Kết quả đầy đủ
+## Đã chỉnh 08/12/2026 (theo phản hồi: sát thương nhỏ, Khó quá khó, quái chạy nhanh)
+
+Mô phỏng được hiệu chỉnh theo 2 phiên chơi thật trên POCO X4 GT: độ phức tạp 0,3–0,7 mỗi hình (hồ sơ "vẽ nhanh"), ~2,2–3 s mỗi phát, nhận diện 58–72%. Với luật cũ, người chơi trung bình thua màn 5 mức Khó trong mô phỏng, đúng như trận thật (thua màn 5).
+
+| Thông số | Reference (cũ) | Mới |
+| --- | --- | --- |
+| Sát thương | round(14 + 30c + 18·bonus) | **round(22 + 30c + 36·bonus)** |
+| HP quái tăng theo màn | +9%/màn | **không tăng** |
+| Tốc độ quái tăng theo màn | +5,5%/màn | **không tăng** |
+| Tier quái tăng theo màn | 0,96 tier/màn (màn 10: tier 8–9) | **0,4 tier/màn (màn 10: tier 3–5)** |
+| Hồi cổng mỗi màn | 12 HP | **25 HP** |
+| Dễ (HP / tốc độ / giãn cách sinh) | 0,8 / 0,75 / 1,15 | **0,7 / 0,7 / 1,2** |
+| Khó (HP / tốc độ / giãn cách sinh) | 1,25 / 1,2 / 0,75 | **0,85 / 0,8 / 1,0** |
+
+Sát thương mỗi phát (vẽ nhanh, p = 0,85): Tia chớp 26 → 37, Vòng tròn 31 → 46, Kiếm 40 → 58, Vương miện 48 → 70, Rồng 46 → 71, Ngôi sao 54 → 72; nét không nhận diện 22–44 → 30–52. Thưởng nhận diện giờ nặng gần bằng độ phức tạp.
+
+Kết quả mô phỏng (300 trận mỗi ô, hồ sơ vẽ nhanh):
+
+| Người chơi | Dễ: cũ → mới | Khó: cũ → mới |
+| --- | --- | --- |
+| Giỏi: 1,8 s/hình, nhận 90% | 0% (màn 6,9) → **100%** | 0% (màn 5,2) → **100%**, còn 62 HP |
+| Trung bình: 2,5 s/hình, nhận 75% | 0% (màn 6,0) → **99%** | 0% (màn 5,0) → **28%**, TB tới màn 10 |
+| Mới chơi: 3,5 s/hình, nhận 60% | 0% (màn 5,4) → **4%**, TB tới màn 9,8 | 0% (màn 4,3) → **0%**, TB tới màn 8,7 |
+
+Chưa đổi: chế độ đấu với bot (bot Dễ vẫn luôn thua, dồn tier 9 vẫn luôn thắng bot Khó), lỗ hổng vạch thẳng = Kiếm. Chế độ đấu không dùng hệ số Dễ/Khó và hồi máu nên không bị ảnh hưởng.
+
+Lệnh xem nhanh: `dotnet run -c Release --project tools/balance_sim -- quick 300`.
+
+## Mức Khó tách khỏi Dễ (08/12/2026, lần 2)
+
+Phản hồi sau khi chơi bản Balance: Dễ ổn (quái ra chậm từ rìa xa, chắc thắng); Khó chưa khác Dễ đủ nhiều. Người chơi thật thắng cả hai, cổng 100 HP, bắn 1,2 s/phát, nhận 83%.
+
+Thay đổi chỉ cho mức Khó (Dễ và chế độ đấu giữ nguyên):
+- **Sinh quái nhiều hướng, nhiều khoảng cách** (`GameRules.VariedSpawn`): 50% từ rìa xa ở độ sâu ngẫu nhiên tới y = 0,35 (gần cổng hơn), 25% từ cạnh trái, 25% từ cạnh phải (y 0,05–0,45); mọi con đi chéo về một điểm cổng ngẫu nhiên x 0,3–0,7.
+- **Số quái ×1,6** (màn 1: 5 con, màn 10: 19 con; Dễ vẫn 3 → 12).
+- Hệ số Khó HP / tốc độ / giãn cách: 0,85 / 0,8 / 1,0 → **0,85 / 0,9 / 0,9**.
+
+Mô phỏng (200 trận mỗi ô, hồ sơ vẽ nhanh):
+
+| Người chơi | Dễ | Khó (bản Balance) | Khó (mới) |
+| --- | --- | --- | --- |
+| Rất nhanh: 1,2 s/hình, nhận 83% | 100% | 100%, còn 65 HP | **67%**, còn 29 HP |
+| Giỏi: 1,8 s/hình, nhận 90% | 100% | 100%* | **0%**, TB tới màn 9 |
+| Trung bình: 2,5 s/hình, nhận 75% | 100% | 28% | **0%**, TB tới màn 7,5 |
+| Mới chơi: 3,5 s/hình, nhận 60% | 4% | 0% | **0%**, TB tới màn 6 |
+
+\* số của bảng trước, đo với 300 trận.
+
+Mức Khó giờ là chế độ cho người chơi đã quen tay; người chơi thật bắn tốt hơn người chơi giả (phiên Balance thắng tuyệt đối, mô phỏng dự báo mất ~35 HP), nên mục tiêu là người chơi nhanh thắng ~2/3 trong mô phỏng.
+
+## Quái khủng và quái đa dạng ở mức Khó (08/12/2026, lần 3)
+
+Phản hồi sau khi chơi bản HardSpawn (thua màn 9): quái chưa đa dạng, chưa có quái khủng; quái thường bị Vòng tròn hạ 1 phát. Yêu cầu: 2–3 màn cuối có vài con quái bự.
+
+Thay đổi chỉ cho mức Khó:
+- **Quái khủng cuối màn 8/9/10: 2/3/4 con**, xen kẽ Rồng Con (155 HP) và Vua Kẹo (230 HP); to gấp 1,7 lần, thanh máu đỏ, đi chậm (×0,55), luôn vào từ rìa xa, cách nhau 3 lần nhịp sinh thường; lọt cổng trừ 20 HP. HUD báo "Cuối màn có N quái khủng!".
+- **Tier trải rộng hơn** (`VariedSpawnTier`): 3 tier ngẫu nhiên, tăng 0,3/màn (màn 1: tier 0–2, màn 10: tier 2–5). Kích thước quái tăng theo tier ở cả hai mức.
+- Hệ số Khó HP / tốc độ / giãn cách / số quái: 0,85 / 0,9 / 0,9 / ×1,6 → **1,0 / 0,8 / 0,9 / ×1,2** (ít quái thường hơn nhưng trâu hơn; tier 3 trở lên cần ≥ 2 phát Vòng tròn). Màn 10: 14 quái thường + 4 quái khủng (Dễ: 12).
+
+Thử các bộ trong mô phỏng: để quái khủng ×1,6–2,2 HP và ra sát nhau thì người chơi rất nhanh luôn thua ở màn 9–10 (0–4% thắng), nên chọn quái khủng giữ HP gốc của tier, ra giãn cách.
+
+| Người chơi | Khó HardSpawn | Khó mới (quái khủng) |
+| --- | --- | --- |
+| Rất nhanh: 1,2 s/hình, nhận 83% | 67% | **83%**, còn 35 HP |
+| Giỏi: 1,8 s/hình, nhận 90% | 0%, tới màn 9 | 0%, tới màn 9,2 |
+| Trung bình: 2,5 s/hình, nhận 75% | 0%, tới màn 7,5 | 0%, tới màn 8,1 |
+
+Lần chơi thật bản HardSpawn kém hơn mô phỏng (thua màn 9 khi mô phỏng báo 67% thắng; nhận diện thật 69% thay vì 83%), nên bản này nhích về phía dễ hơn một chút. Lệnh chẩn đoán từng màn: `dotnet run -c Release --project tools/balance_sim -- waves 200`.
+
+## Quái khủng trâu hơn (08/12/2026, lần 4)
+
+Chơi thật bản Boss: thắng Khó, 0 lần bị trúng, 1,1 s/phát, nhận 93% (110/111 Vòng tròn), hạ mỗi quái khủng trong ~3 s. Theo yêu cầu "quái khủng trâu hơn": `BossHp` 1,0 → **2,5** (Rồng Con 388 HP, Vua Kẹo 575 HP), giãn cách giữa quái khủng 3 → **2** nhịp. Quái thường giữ nguyên.
+
+| Người chơi (mô phỏng, 200 trận) | Quái khủng ×1,0, giãn 3 | ×2,0, giãn 3 | ×2,0, giãn 2 | **×2,5, giãn 2 (chọn)** |
+| --- | --- | --- | --- | --- |
+| Bạn (phiên 13:00): 1,1 s/hình, nhận 93% | 100%, còn 64 HP | 85% | 77% | **63%**, còn 11 HP |
+| Rất nhanh: 1,2 s/hình, nhận 83% | 83% | 32% | 23% | **12%** |
+| Giỏi: 1,8 s/hình, nhận 90% | 0% | 0% | 0% | **0%**, tới màn 9 |
+
+Ở bản trước, người chơi thật thắng với 100 HP trong khi mô phỏng chỉ dự báo còn 64 HP. Vì người chơi thật vẫn mạnh hơn mô phỏng, tôi chọn mức có tỉ lệ thắng mô phỏng thấp nhất trong các bộ đã thử.
+
+## Kết quả đầy đủ (luật reference ban đầu, chạy 07/12)
 
 ## 1. Sát thương mỗi phát — Vẽ nhanh: hình 500 px, điểm cách 12 px, rung 0.8 px (200 mẫu)
 

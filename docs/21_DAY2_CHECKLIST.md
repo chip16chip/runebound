@@ -37,7 +37,7 @@ Cài đè sẽ thay app AR Fix (cùng package `com.runebound.sketchdefense`). B�
 - [ ] Ghép nét (nhiều nét) và Xóa nét hoạt động
 - [x] Hạ quái được cộng điểm (190 điểm đến màn 4)
 - [x] Quái chạm cổng → cổng mất 12 HP; qua màn hồi 12 HP (88→76→64, sau đó 64→76)
-- [ ] Chơi Dễ qua đủ 10 màn: thua ở màn 4 (khớp mô phỏng, cần chỉnh cân bằng trước)
+- [x] Chơi Dễ qua đủ 10 màn: thắng với bản Balance (bản cũ thua màn 4)
 - [x] Chơi Khó: thua màn 5, 310 điểm, 36 phát
 - [x] Cổng về 0 → màn thua; Chơi lại chạy
 
@@ -54,7 +54,14 @@ Cài đè sẽ thay app AR Fix (cùng package `com.runebound.sketchdefense`). B�
 ## B2. Mô phỏng cân bằng (không cần Unity)
 
 - [x] Mô phỏng 300 trận/cấu hình bằng `tools/balance_sim`, kết quả trong `22_DAY2_BALANCE_SIM.md`
-- [ ] Phòng thủ: 0% thắng 10 màn ở mọi cấu hình (Dễ thua màn 6–7, Khó màn 5–6), cần quyết định chỉnh
+- [x] Phòng thủ: đã chỉnh 08/12, mô phỏng người chơi trung bình Dễ 99% / Khó 28% (trước 0%)
+- [x] Chơi thử APK Balance: thắng cả Dễ và Khó, cổng 100 HP, 0 lần bị trúng
+- [x] Mức Khó: quái ra nhiều hướng/khoảng cách, ×1,6 số quái (mô phỏng: người bắn 1,2 s/phát thắng ~67%)
+- [x] Chơi thử APK HardSpawn: Khó thua màn 9, cổng bị trúng 13 lần (bản trước thắng, 0 lần)
+- [x] Mức Khó: quái khủng màn 8–10 (2/3/4 con), tier đa dạng hơn, quái thường không còn 1 phát Vòng tròn
+- [x] Chơi thử APK Boss: thắng Khó, 0 lần bị trúng, hạ 9/9 quái khủng (~3 s mỗi con)
+- [x] Quái khủng trâu ×2,5 (Vua Kẹo 575 HP), ra dày hơn
+- [x] Chơi thử APK Boss2: thua màn 10 (cuối), hạ 2/9 quái khủng, màn 1–7 không bị trúng
 - [ ] Sát thương phụ thuộc tốc độ vẽ (cùng hình 32 ↔ 52), cần quyết định chỉnh
 - [ ] Đấu với bot: bot Dễ luôn thua; bot Khó chỉ thua khi dồn tier 9 (100%), cần quyết định chỉnh
 
