@@ -68,7 +68,21 @@ Repo private `chip16chip/runebound` (5 nhánh). Render Blueprint từ nhánh `da
 | Game mặc định nối cloud | Khóa lưu mới `runebound.server.day4`, nên máy đã lưu địa chỉ USB của Ngày 3 cũng chuyển sang cloud | `MatchController.cs` |
 | Build | Windows và APK Latest mới (APK SHA-256 `ac77f9ce020012cc…`) | `builds/README.md` |
 
-Còn lại cho phần A: điện thoại dùng 4G thật với PC, có người bấm Tạo phòng / Vào bằng mã, chụp ảnh `/status` lúc 2 người chơi.
+### Điện thoại 4G với PC qua cloud (00:46–00:52, 11/12)
+
+POCO X4 GT dùng **LTE, Wi-Fi tắt** (`dumpsys connectivity`: `MOBILE[LTE]`, `wifi_on=0`), `adb reverse` tắt; PC dùng mạng nhà. Hai bên nối `wss://runebound-server.onrender.com`. Người thật bấm trên cả hai máy.
+
+| Trận | Ai tạo phòng | Vai | Kết quả | Bản ghi TiDB |
+|---|---|---|---|---|
+| `EUAHG` | PC (Thả quái) | Điện thoại vào bằng mã, tự nhận Chống quái (AR) | Bên thả thắng ở giây 87 (cổng 0) | 1 bản ghi `att`, điện thoại lưu (201) |
+| `66PQM` | Điện thoại (Thả quái) | PC vào bằng mã, nhận Chống quái | Bên thả (điện thoại) thắng ở giây 100 | 1 bản ghi `att`, PC lưu |
+| `AF2G5` | PC | Điện thoại vào bằng mã, nhận Thả quái | Điện thoại rời app ở giây 4 (`app_paused`), bị xử thua; PC thắng | 1 bản ghi `def`, PC lưu |
+
+- Trang `/status` lúc đấu: **2 người chơi đang online, 1 trận đang đấu** (ảnh `evidence/local/cloud/day4-status-2players.png`). Bản ghi trạng thái mỗi 2 s khớp: phòng chờ 1 người, khi điện thoại vào thì `players 2, playing 1`.
+- Nhập sai mã (`AF2G6`, `H1` còn lưu từ Ngày 3): server trả 404, game báo không có phòng, không vào phòng trống.
+- Exception: chỉ có `AssetPackManager` (P3 đã biết từ Ngày 1). `low_memory` 36 lần trong log, app không bị đóng.
+- Bằng chứng: `evidence/local/day4-phone-4g-20261211/` (`logcat.txt`, `status.txt`).
+- Chưa đạt: phiên chơi liên tục ≥ 10 phút (buổi này khoảng 6 phút).
 
 ### (Đã xong) Bạn làm khi dậy (khoảng 15 phút), rồi nhắn mình
 
@@ -89,14 +103,14 @@ Còn lại cho phần A: điện thoại dùng 4G thật với PC, có người 
 
 ### A. Online trên cloud (P0-a, buổi sáng)
 
-- [ ] Backend đọc cổng từ biến `PORT` (Render đặt cổng động), giữ ping WS 5 s; CORS và địa chỉ HTTP chỉ còn cho bản development.
-- [ ] **Trạng thái người chơi:** `/health` và trang `/status` trả số phòng, số người chơi đang kết nối, và từng phòng (mã, vai def/att đã có người, đang chờ hay đang đấu). Trang HTML đơn giản tự làm mới mỗi 2 s để mở trên màn hình khi demo. Không hiện IP người chơi. Có test pytest.
-- [ ] **Mã phòng:** menu Online có nút **Tạo phòng**, sinh mã 5 ký tự dễ đọc (bỏ 0/O, 1/I), hiện to trên màn chờ kèm nút sao chép; máy kia chọn **Vào phòng** và nhập mã. Bên tạo phòng chọn vai, bên vào nhận vai còn lại. Mã sai hoặc phòng chưa có ai thì báo rõ, không vào phòng trống. Có test EditMode.
-- [ ] Deploy image backend, đặt biến TiDB trên dashboard (không đưa vào image hay repo). `/health` 200 qua HTTPS.
-- [ ] Từ PC: `POST` 201 rồi retry 200 cùng UUID, `GET /api/runs` đúng 1 bản ghi; đối chiếu SQL Editor TiDB.
+- [x] Backend đọc cổng từ biến `PORT` (Render đặt cổng động), giữ ping WS 5 s; CORS và địa chỉ HTTP chỉ còn cho bản development.
+- [x] **Trạng thái người chơi:** `/health` và trang `/status` trả số phòng, số người chơi đang kết nối, và từng phòng (mã, vai def/att đã có người, đang chờ hay đang đấu). Trang HTML đơn giản tự làm mới mỗi 2 s để mở trên màn hình khi demo. Không hiện IP người chơi. Có test pytest.
+- [x] **Mã phòng:** menu Online có nút **Tạo phòng**, sinh mã 5 ký tự dễ đọc (bỏ 0/O, 1/I), hiện to trên màn chờ kèm nút sao chép; máy kia chọn **Vào phòng** và nhập mã. Bên tạo phòng chọn vai, bên vào nhận vai còn lại. Mã sai hoặc phòng chưa có ai thì báo rõ, không vào phòng trống. Có test EditMode.
+- [x] Deploy image backend, đặt biến TiDB trên dashboard (không đưa vào image hay repo). `/health` 200 qua HTTPS.
+- [x] Từ PC: `POST` 201 rồi retry 200 cùng UUID, `GET /api/runs` đúng 1 bản ghi; đối chiếu SQL Editor TiDB.
 - [ ] Unity: bản release dùng `wss://<host>/ws/{room}` và `https://<host>/api/runs` mặc định; ô nhập server chỉ hiện ở bản development. Kiểm tra cleartext tắt ở release.
-- [ ] Test tự động: chạy `tools/test_day3_match.py` trỏ vào server cloud (4 kịch bản `defwin`, `attwin`, `defleave`, `attleave`).
-- [ ] **Thử thật hai mạng:** điện thoại dùng 4G (tắt Wi-Fi, rút USB) bên chống AR, PC dùng mạng nhà bên thả; một lần PC tạo phòng, một lần điện thoại tạo phòng, đổi vai. Trong trận, trang `/status` trên cloud hiện **2 người chơi**, chụp ảnh. Mỗi trận đúng 1 bản ghi TiDB. Đo độ trễ (thời gian từ `spawn` tới khi quái hiện trên điện thoại) và ghi lại.
+- [x] Test tự động: chạy `tools/test_day3_match.py` trỏ vào server cloud (4 kịch bản `defwin`, `attwin`, `defleave`, `attleave`).
+- [x] **Thử thật hai mạng:** điện thoại dùng 4G (tắt Wi-Fi, rút USB) bên chống AR, PC dùng mạng nhà bên thả; một lần PC tạo phòng, một lần điện thoại tạo phòng, đổi vai. Trong trận, trang `/status` trên cloud hiện **2 người chơi**, chụp ảnh. Mỗi trận đúng 1 bản ghi TiDB. Đo độ trễ (thời gian từ `spawn` tới khi quái hiện trên điện thoại) và ghi lại.
 - [ ] Thử rút mạng điện thoại giữa trận: PC nhận `left` trong khoảng 10 s, trận dừng, không lưu sai.
 
 Nếu đến 12:00 phần A chưa xong: tiếp tục tối đa đến 14:00 (vì là tiêu chí bắt buộc), cắt bớt phần B và rút gọn phần D. Demo USB + Docker local chỉ là dự phòng khi mạng phòng bảo vệ lỗi, không thay được tiêu chí Cloud.
