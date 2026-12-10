@@ -30,8 +30,12 @@ SCENARIOS = {
 }
 
 
+HTTP_BASE = "http://127.0.0.1:8000"
+WS_BASE = "ws://127.0.0.1:8000"
+
+
 def get(path):
-    with urllib.request.urlopen("http://127.0.0.1:8000" + path, timeout=10) as response:
+    with urllib.request.urlopen(HTTP_BASE + path, timeout=30) as response:
         return json.load(response)
 
 
@@ -40,7 +44,12 @@ def main():
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--scenarios", default="defwin,attwin,defleave,attleave")
     parser.add_argument("--parallel", type=int, default=2, help="matches run at the same time")
+    parser.add_argument("--server", default="ws://127.0.0.1:8000",
+                        help="Day 4: room server, e.g. wss://runebound-server.onrender.com for the cloud")
     options = parser.parse_args()
+    global HTTP_BASE, WS_BASE
+    WS_BASE = options.server.rstrip("/")
+    HTTP_BASE = WS_BASE.replace("wss://", "https://", 1).replace("ws://", "http://", 1)
     player = options.player.resolve()
     if not player.is_file() or not player.is_relative_to(ROOT):
         raise ValueError("Expected an existing player inside the workspace")
@@ -56,7 +65,7 @@ def main():
 
     def launch(name, room, role, plan, leave_after):
         args = [str(player), "-screen-fullscreen", "0", "-screen-width", "640", "-screen-height", "360",
-                "-logFile", str(run / f"{name}-{role}.player.log"), "-rb-match", "-rb-endpoint", "ws://127.0.0.1:8000",
+                "-logFile", str(run / f"{name}-{role}.player.log"), "-rb-match", "-rb-endpoint", WS_BASE,
                 "-rb-room", room, "-rb-role", role, "-rb-plan", plan, "-rb-timeout", "200",
                 "-rb-evidence", str(run / f"{name}-{role}.json")]
         if leave_after is not None: args += ["-rb-leave-after", str(leave_after)]

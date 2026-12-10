@@ -365,3 +365,4 @@ Kiểm chứng: EditMode 60/60 PASS; Play mode Editor sân 3D chạy được v�
 - Nhánh `day4-release`, chưa commit. Backend có `/status`, `/api/status`, `GET /api/rooms/{mã}`, đọc cổng `PORT`; pytest 25/25. Có `render.yaml`, chưa deploy.
 - Unity có Tạo phòng / Vào bằng mã / Sao chép mã; EditMode 83/84 (fail cũ: shader Ngày 1). Bản Windows Latest mới, 4/4 kịch bản multiplayer đạt. Chưa build APK.
 - Chờ người dùng: chọn nơi deploy, tạo repo GitHub và tài khoản Render, nhập biến TiDB trên dashboard.
+- 11/12 sáng: repo private `chip16chip/runebound`; server Render `https://runebound-server.onrender.com` chạy image Docker, nối TiDB. Lưu trận, WSS hai người, `/status` 2 người chơi, 4/4 kịch bản Windows qua cloud đều đạt. Game mặc định nối cloud; APK và Windows Latest mới. Chưa thử điện thoại 4G.

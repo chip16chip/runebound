@@ -55,7 +55,22 @@ Nhánh `day4-release`, **chưa commit**. Không tạo tài khoản, không đẩ
 
 Chưa kiểm tra: chưa có người bấm hai nút mới và xem màn chờ hiện mã. Chế độ tự chơi vẫn vào phòng theo cách cũ (gõ mã sẵn).
 
-### Bạn làm khi dậy (khoảng 15 phút), rồi nhắn mình
+### Server trên Render (sáng 11/12)
+
+Repo private `chip16chip/runebound` (5 nhánh). Render Blueprint từ nhánh `day4-release`, dịch vụ `https://runebound-server.onrender.com`.
+
+| Kiểm tra | Kết quả | Bằng chứng |
+|---|---|---|
+| `/health` | 200, `database_configured: true`, đúng bản có `players` | `evidence/local/day4-render-probe-20261211.txt` |
+| Lưu trận qua cloud | `POST` 201, gửi lại cùng UUID 200 `created=false`, `GET` đúng 1 bản ghi (phòng `TESTRENDER`) | như trên |
+| Hai người qua `wss://` (script Python) | `ready` cả hai, `spawn` chuyển sang bên kia sau 78 ms, rời phòng thì bên kia nhận `left`; `/api/status` trong trận: **players 2, playing 1** | như trên |
+| Hai bản Windows mới qua cloud | 4/4 kịch bản đạt, 0 exception, mỗi trận 1 bản ghi | `evidence/local/day3-match-20261210T173848Z/` |
+| Game mặc định nối cloud | Khóa lưu mới `runebound.server.day4`, nên máy đã lưu địa chỉ USB của Ngày 3 cũng chuyển sang cloud | `MatchController.cs` |
+| Build | Windows và APK Latest mới (APK SHA-256 `ac77f9ce020012cc…`) | `builds/README.md` |
+
+Còn lại cho phần A: điện thoại dùng 4G thật với PC, có người bấm Tạo phòng / Vào bằng mã, chụp ảnh `/status` lúc 2 người chơi.
+
+### (Đã xong) Bạn làm khi dậy (khoảng 15 phút), rồi nhắn mình
 
 1. Chốt các quyết định bên dưới (nhất là Render và GitHub).
 2. Nếu chọn Render: tạo repo **private** trên GitHub, cho phép mình commit và đẩy nhánh `day4-release` lên.

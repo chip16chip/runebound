@@ -62,6 +62,10 @@ namespace Runebound.Game
         GameObject waitingPanel, runsPanel, onlineFields, onlineActions, difficultyRow, copyCodeButton;
         bool findingRoom;
         static bool Development => Application.isEditor || Debug.isDebugBuild;
+        /// <summary>Day 4: the room server on Render (Docker), reachable from any network. Local ws:// stays for development.</summary>
+        const string CloudServer = "wss://runebound-server.onrender.com/";
+        /// <summary>New key on Day 4, so phones that saved the Day 3 USB address (ws://127.0.0.1:8000) start on the cloud server.</summary>
+        const string ServerKey = "runebound.server.day4";
         int screenWidth, screenHeight;
         Rect safeArea;
 
@@ -160,7 +164,7 @@ namespace Runebound.Game
             var server = serverInput.text.Trim();
             var room = roomInput.text.Trim().ToUpperInvariant();
             roomInput.text = room;
-            PlayerPrefs.SetString("runebound.server", server); PlayerPrefs.SetString("runebound.room", room); PlayerPrefs.Save();
+            PlayerPrefs.SetString(ServerKey, server); PlayerPrefs.SetString("runebound.room", room); PlayerPrefs.Save();
             Application.runInBackground = true;
             link = new MultiplayerLink();
             var current = link;
@@ -704,7 +708,7 @@ namespace Runebound.Game
             modeButtons.Add((MakeButton(modes, "Online 2 người", () => { online = true; RefreshChoices(); }, 20).GetComponent<Image>(), true));
             var fields = Row(column);
             onlineFields = fields.gameObject;
-            serverInput = MakeInput(fields, PlayerPrefs.GetString("runebound.server", "ws://127.0.0.1:8000/"), "Server ws://...");
+            serverInput = MakeInput(fields, PlayerPrefs.GetString(ServerKey, CloudServer), "Server wss://...");
             roomInput = MakeInput(fields, PlayerPrefs.GetString("runebound.room", "ROOM1"), "Mã phòng");
             roomInput.characterLimit = 12;
             var roomActions = Row(column);
