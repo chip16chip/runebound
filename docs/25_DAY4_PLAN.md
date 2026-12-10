@@ -99,6 +99,14 @@ POCO X4 GT dùng **LTE, Wi-Fi tắt** (`dumpsys connectivity`: `MOBILE[LTE]`, `w
 - [ ] **Báo cáo cuối dạng gì?** Markdown trong `docs/` (mặc định), hay cần Word/PDF/slide theo mẫu của thầy?
 - [x] **Cùng Wi-Fi:** bỏ. Theo chuẩn của bạn, hai máy nối qua server cloud, không cần chung mạng; không mở firewall trên PC.
 
+## Quyết định của bạn (11/12)
+
+- [x] Bỏ bài thử chơi liên tục ≥ 10 phút.
+- [x] Chưa chốt bản nộp: còn cải thiện đồ họa game.
+- [x] Kịch bản demo viết trước (`27_DEMO_SCRIPT.md`); sáng 12/12 bạn đọc và tập thử.
+- [x] Chưa viết báo cáo cuối vì game chưa hoàn thiện.
+- [x] Chưa gộp các nhánh vào `main`.
+
 ## Việc cần làm
 
 ### A. Online trên cloud (P0-a, buổi sáng)
@@ -117,7 +125,7 @@ Nếu đến 12:00 phần A chưa xong: tiếp tục tối đa đến 14:00 (vì
 
 ### B. Nợ từ Ngày 2–3 (P2, chỉ làm nếu A xong hoặc song song lúc chờ deploy)
 
-- [ ] Chơi liên tục ≥ 10 phút trên điện thoại (gộp vào bài thử 4G ở mục A): ghi logcat, số lần `low_memory`, có crash hay không.
+- [ ] ~~Chơi liên tục ≥ 10 phút trên điện thoại~~ (bạn bỏ, 11/12): ghi logcat, số lần `low_memory`, có crash hay không.
 - [ ] Đo FPS trên điện thoại khi bên chống gửi `state` 10 Hz: thêm bộ đếm FPS trong build development (log mỗi 5 s) vì `gfxinfo` không đo được surface Unity.
 - [ ] Tia chớp: lấy 20 ảnh 28×28 thật vẽ trên điện thoại, so với ảnh train (độ dày nét, tỉ lệ, căn giữa). Chỉ ghi kết luận và đề xuất; **không train lại** vào ngày cuối trừ khi nguyên nhân là lỗi tiền xử lý sửa được trong vài dòng và parity vẫn đạt.
 
@@ -131,7 +139,7 @@ Nếu đến 12:00 phần A chưa xong: tiếp tục tối đa đến 14:00 (vì
 
 ### D. Demo (P0)
 
-- [ ] Viết `docs/27_DEMO_SCRIPT.md`: thứ tự trình bày khoảng 10 phút, mỗi bước có lệnh hoặc thao tác và kết quả mong đợi.
+- [x] Viết `docs/27_DEMO_SCRIPT.md` (bản nháp 11/12, chờ bạn tập thử): thứ tự trình bày khoảng 10 phút, mỗi bước có lệnh hoặc thao tác và kết quả mong đợi.
   1. Kiến trúc một hình: Unity (Windows/Android AR) ↔ backend Docker (cloud) ↔ TiDB Cloud; CNN train bằng PyTorch → ONNX → Unity.
   2. AR trên điện thoại: quét mặt phẳng, đặt sân; fallback 3D.
   3. Vẽ rune: 6 lớp, xem độ tin cậy, sát thương theo độ khó.
