@@ -23,7 +23,7 @@ Bản Windows có chế độ tự chơi, chỉ bật khi thêm tham số `-rb-m
 
 ```powershell
 docker compose -p runebound-cloud -f docker-compose.cloud.yml up -d --build
-.venv\Scripts\python.exe tools\test_day3_match.py --player builds\Windows\Runebound-Day3-Win3\Runebound.exe
+.venv\Scripts\python.exe tools\test_day3_match.py --player builds\Windows\Runebound-Latest\Runebound.exe
 ```
 
 Bốn kịch bản: `defwin`, `attwin`, `defleave`, `attleave`. Mỗi kịch bản dùng mã phòng riêng. Script kiểm tra hai bên cùng kết quả, `state` có chạy, đúng 1 bản ghi mỗi trận (0 bản ghi nếu có người rời phòng), không có exception.
@@ -69,3 +69,7 @@ Theo yêu cầu của bạn, đổi luật: rời trận thì bị xử thua, đ
 - Hộp thoại báo phòng đầy mới mới được kiểm tra qua code và log, chưa chụp màn hình.
 - Chưa chụp ảnh SQL Editor TiDB cho các trận hôm nay. Bản ghi được đọc lại qua `GET /api/runs` từ container nối TiDB: `DEFWI131308` (def), `ATTWI131308` (att).
 - Các việc mang từ Ngày 2 (phiên ≥ 10 phút, Tia chớp) cần điện thoại.
+
+## Bản build (dọn 10/12)
+
+`builds/` giờ chỉ giữ một bản mỗi nền tảng: `builds/Android/Runebound-Latest.apk` và `builds/Windows/Runebound-Latest/` (commit `5752b61`). Các bản cũ, kể cả các bản nhắc trong báo cáo này (`Runebound-Day3-Win3`, `Online2`, `Final`…), nằm trong `builds/_old/` cùng tên. Xem `builds/README.md`.
