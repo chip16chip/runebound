@@ -8,8 +8,23 @@ namespace Runebound.Gameplay
     {
         public Role Role = Role.Defender;
         public Difficulty Difficulty = Difficulty.Easy;
-        /// <summary>Offline duel: the player summons monsters and a bot defends (reference cfg.role === 'att').</summary>
-        public bool Duel => Role == Role.Attacker;
+        /// <summary>
+        /// Day 3 multiplayer: the other side is a real player over the room server, so there is no bot.
+        /// The defender simulates and is authoritative; the attacker mirrors the defender's state messages.
+        /// </summary>
+        public bool Remote;
+        /// <summary>120 s duel rules: offline vs the bot (reference cfg.role === 'att') or any multiplayer match.</summary>
+        public bool Duel => Role == Role.Attacker || Remote;
+        /// <summary>Attacker in multiplayer: no local simulation, monsters/shots/end come from the defender.</summary>
+        public bool Mirror => Remote && Role == Role.Attacker;
+    }
+
+    /// <summary>One monster of a reference state message: [id,type,x,y,hp,maxHp,speed].</summary>
+    public readonly struct RemoteMonster
+    {
+        public readonly int Id, Tier; public readonly float X, Y, Hp, MaxHp, Speed;
+        public RemoteMonster(int id, int tier, float x, float y, float hp, float maxHp, float speed)
+        { Id = id; Tier = tier; X = x; Y = y; Hp = hp; MaxHp = maxHp; Speed = speed; }
     }
 
     public sealed class Monster
@@ -69,6 +84,8 @@ namespace Runebound.Gameplay
         public event Action<Monster> GateHit;
         public event Action<int> WaveStarted;
         public event Action<bool> Finished;
+        /// <summary>Raised for every defender projectile (player or bot); multiplayer sends it as a shot message.</summary>
+        public event Action<Projectile> ShotFired;
 
         public GameSession(GameConfig config, Func<double> random01)
         {
@@ -82,11 +99,12 @@ namespace Runebound.Gameplay
             if (Paused || Ended || dt <= 0) return;
             dt = Math.Min(0.05f, dt);
             clock += dt;
+            if (Config.Mirror) { MirrorTick(dt); return; }
             if (Config.Duel)
             {
                 TimeLeft = Math.Max(0, TimeLeft - dt);
                 Energy = Math.Min(GameRules.MaxEnergy, Energy + dt * GameRules.EnergyPerSecond);
-                BotDefend(dt);
+                if (!Config.Remote) BotDefend(dt);
             }
             else
             {
@@ -167,13 +185,73 @@ namespace Runebound.Gameplay
         /// <summary>Attacker summon (reference summon). x/y are normalized; y is clamped to the top 45 %.</summary>
         public bool Summon(int tier, float x, float y)
         {
-            if (Ended || Paused || !Config.Duel || Array.IndexOf(GameRules.Picks, tier) < 0) return false;
+            if (Ended || Paused || Config.Role != Role.Attacker || Array.IndexOf(GameRules.Picks, tier) < 0) return false;
             var cost = GameRules.Cost(tier);
-            if (Energy < cost) return false;
+            if (!GameRules.CanAffordSummon(Energy, tier, Config.Mirror)) return false;
             Energy -= cost;
-            AddMonster(tier, Math.Max(GameRules.MinSummonX, Math.Min(GameRules.MaxSummonX, x)), Math.Max(0, Math.Min(GameRules.MaxSummonYFor(tier), y)));
+            var p = GameRules.ClampSummon(tier, x, y);
+            // In multiplayer the summon goes to the defender; it comes back in the next state message.
+            if (!Config.Mirror) AddMonster(tier, p.X, p.Y);
             return true;
         }
+
+        /// <summary>Multiplayer defender: a monster the remote attacker summoned (already energy-checked by the server).</summary>
+        public bool RemoteSpawn(int tier, float x, float y)
+        {
+            if (Ended || !Config.Remote || Config.Role != Role.Defender || Array.IndexOf(GameRules.Picks, tier) < 0) return false;
+            var p = GameRules.ClampSummon(tier, x, y);
+            AddMonster(tier, p.X, p.Y);
+            return true;
+        }
+
+        /// <summary>Multiplayer defender: the reference state payload (gate HP, score, seconds left, live monsters).</summary>
+        public List<RemoteMonster> RemoteMonsters()
+        {
+            var list = new List<RemoteMonster>(monsters.Count);
+            foreach (var m in monsters)
+                if (m.Alive)
+                    list.Add(new RemoteMonster(m.Id, m.Tier, Clamp01(m.X), Clamp01(m.Y), Math.Max(0, Math.Min(m.Hp, m.MaxHp)), m.MaxHp, m.Speed));
+            return list;
+        }
+
+        /// <summary>Multiplayer attacker: replace the mirror with the defender's latest state, keeping monster objects by id.</summary>
+        public void ApplyRemoteState(float hp, int score, float left, IReadOnlyList<RemoteMonster> state)
+        {
+            if (!Config.Mirror || Ended) return;
+            Hp = Math.Max(0, Math.Min(100, hp)); Score = score; TimeLeft = Math.Max(0, Math.Min(GameRules.DuelSeconds, left));
+            var byId = new Dictionary<int, Monster>();
+            foreach (var m in monsters) byId[m.Id] = m;
+            monsters.Clear();
+            foreach (var r in state)
+            {
+                if (r.Tier < 0 || r.Tier >= GameRules.Monsters.Length) continue;
+                if (!byId.TryGetValue(r.Id, out var m)) m = new Monster { Id = r.Id, Tier = r.Tier, Wiggle = (float)random() * 10 };
+                m.Tier = r.Tier; m.X = r.X; m.Y = r.Y; m.MaxHp = r.MaxHp; m.Hp = Math.Max(0.001f, r.Hp); m.Speed = r.Speed;
+                monsters.Add(m);
+            }
+        }
+
+        /// <summary>Multiplayer attacker: show a defender shot flying to (x, y). Damage is decided by the defender only.</summary>
+        public void RemoteShot(Vec2[][] shape, float x, float y, bool recognized)
+        {
+            if (!Config.Mirror || Ended) return;
+            projectiles.Add(new Projectile { Id = ++nextId, Target = null, TargetX = x, TargetY = y, Damage = 0, Shape = shape, Recognized = recognized });
+        }
+
+        /// <summary>Multiplayer attacker: the defender's end message (win = defender won).</summary>
+        public void RemoteEnd(bool defenderWon) => Finish(defenderWon);
+
+        void MirrorTick(float dt)
+        {
+            TimeLeft = Math.Max(0, TimeLeft - dt);
+            Energy = Math.Min(GameRules.MaxEnergy, Energy + dt * GameRules.EnergyPerSecond);
+            // Extrapolate between 10 Hz states so monsters keep walking smoothly.
+            foreach (var m in monsters) m.Y = Math.Min(GameRules.GateY, m.Y + m.Speed * dt);
+            foreach (var p in projectiles) { p.Age += dt; if (p.Age >= GameRules.ProjectileLife) p.Done = true; }
+            projectiles.RemoveAll(p => p.Done);
+        }
+
+        static float Clamp01(float v) => Math.Max(0, Math.Min(1, v));
 
         public void Finish(bool defenderWon)
         {
@@ -200,7 +278,9 @@ namespace Runebound.Gameplay
 
         void Shoot(Monster target, Vec2[][] shape, int damage, bool recognized)
         {
-            projectiles.Add(new Projectile { Id = ++nextId, Target = target, TargetX = target.X, TargetY = target.Y, Damage = damage, Shape = shape, Recognized = recognized });
+            var projectile = new Projectile { Id = ++nextId, Target = target, TargetX = target.X, TargetY = target.Y, Damage = damage, Shape = shape, Recognized = recognized };
+            projectiles.Add(projectile);
+            ShotFired?.Invoke(projectile);
         }
 
         void AddMonster(int tier, float x, float y, float? targetX = null, bool boss = false)

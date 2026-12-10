@@ -55,10 +55,20 @@ namespace Runebound.Gameplay
         /// <summary>Duel balance 08/12/2026: bigger monsters must be summoned further from the gate (tier 9 → 0.225).</summary>
         public const float SummonDepthPerTier = 0.025f;
         public static float MaxSummonYFor(int tier) => MaxSummonY - SummonDepthPerTier * tier;
+        /// <summary>Summon position kept inside the field and the tier's summon depth (the server checks the same y limit).</summary>
+        public static Vec2 ClampSummon(int tier, float x, float y) =>
+            new Vec2(Math.Max(MinSummonX, Math.Min(MaxSummonX, x)), Math.Max(0, Math.Min(MaxSummonYFor(tier), y)));
         public const float MinSummonX = 0.08f, MaxSummonX = 0.92f;
         public const float DuelSeconds = 120f;
         public const float MaxEnergy = 10f;
         public const float EnergyPerSecond = 1.1f;
+        /// <summary>
+        /// Day 3 online attacker: summon only with this much energy to spare (about 0.2 s), so network jitter cannot
+        /// make the server see the summon before it has regenerated enough. A full meter needs no margin (both cap at 10).
+        /// </summary>
+        public const float OnlineSummonMargin = 0.25f;
+        public static bool CanAffordSummon(float energy, int tier, bool online) =>
+            online ? energy >= MaxEnergy - 1e-4f || energy >= Cost(tier) + OnlineSummonMargin : energy >= Cost(tier);
         /// <summary>Tuned 08/12/2026 (reference 12): gate HP restored after each cleared wave.</summary>
         public const float WaveHeal = 25f;
         public const float ProjectileLife = 0.52f;
@@ -213,6 +223,38 @@ namespace Runebound.Gameplay
         /// <summary>Recognized and drawn as a shape, not a straight swipe (see <see cref="MinRuneComplexity"/>).</summary>
         public static bool IsRecognized(int runeIndex, float probability, float complexity) =>
             IsRecognized(runeIndex, probability) && complexity >= MinRuneComplexity;
+
+        /// <summary>Limits of a shot message accepted by the room server.</summary>
+        public const int MaxShotStrokes = 8, MaxShotStrokePoints = 512, MaxShotPoints = 2048;
+
+        /// <summary>
+        /// A normalized shape trimmed to the server's shot limits: at most 8 strokes, each with 2-512 points and
+        /// 2048 in total, coordinates in [-0.5, 0.5]. Long strokes are evenly subsampled, keeping both ends.
+        /// </summary>
+        public static Vec2[][] ShotShape(Vec2[][] shape)
+        {
+            var strokes = new List<Vec2[]>();
+            if (shape != null)
+                foreach (var stroke in shape)
+                    if (stroke != null && stroke.Length > 0 && strokes.Count < MaxShotStrokes) strokes.Add(stroke);
+            if (strokes.Count == 0) return new[] { new[] { new Vec2(-0.25f, 0), new Vec2(0.25f, 0) } };
+            var budget = Math.Min(MaxShotStrokePoints, MaxShotPoints / strokes.Count);
+            var result = new Vec2[strokes.Count][];
+            for (var s = 0; s < strokes.Count; s++)
+            {
+                var src = strokes[s];
+                if (src.Length == 1) src = new[] { src[0], src[0] };
+                var n = Math.Min(budget, src.Length);
+                var dst = new Vec2[n];
+                for (var i = 0; i < n; i++)
+                {
+                    var p = src[n == src.Length ? i : (int)Math.Round(i * (src.Length - 1) / (double)(n - 1))];
+                    dst[i] = new Vec2(Math.Max(-0.5f, Math.Min(0.5f, p.X)), Math.Max(-0.5f, Math.Min(0.5f, p.Y)));
+                }
+                result[s] = dst;
+            }
+            return result;
+        }
 
         /// <summary>Center strokes and scale the larger side to 1, as the reference projectile shape.</summary>
         public static Vec2[][] NormalizeStrokes(IReadOnlyList<IReadOnlyList<Vec2>> strokes)

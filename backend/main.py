@@ -30,6 +30,17 @@ class Message(BaseModel):
     model_config = ConfigDict(extra="forbid",allow_inf_nan=False)
 
 
+# Mirrors GameRules (Day 2 duel balance, 08/12/2026): summon cost per tier, and bigger monsters must be
+# summoned further from the gate (max y = 0.45 - 0.025 * tier). Used by offline duel and multiplayer alike.
+SUMMON_COST = {0:2,2:3,3:4,6:6,9:10}
+MAX_SUMMON_Y = 0.45
+SUMMON_DEPTH_PER_TIER = 0.025
+
+
+def max_summon_y(tier):
+    return MAX_SUMMON_Y-SUMMON_DEPTH_PER_TIER*tier
+
+
 class Spawn(Message):
     t: Literal["spawn"]
     type: Literal[0,2,3,6,9]
@@ -42,6 +53,12 @@ class Spawn(Message):
         if type(value) is not int:
             raise ValueError("Tier must be an integer")
         return value
+
+    @model_validator(mode="after")
+    def summon_depth(self):
+        if self.y>max_summon_y(self.type)+1e-6:
+            raise ValueError("Bigger monsters must be summoned further from the gate")
+        return self
 
 
 Monster = tuple[Annotated[int,Field(ge=1,strict=True)],Annotated[int,Field(ge=0,le=9,strict=True)],Unit,Unit,
@@ -157,8 +174,13 @@ class RoomManager:
             now=self.clock()
             room.energy=min(10,room.energy+max(0,now-room.energy_at)*1.1)
             room.energy_at=now
-            cost=2+message.type//2
-            if room.energy+1e-8<cost: raise ValueError("Insufficient energy")
+            cost=SUMMON_COST[message.type]
+            # Day 3: the attacker's own energy meter runs on its clock and messages arrive with network jitter, so a
+            # summon sent right at the threshold can reach the server a little early. Drop that summon (it is not
+            # relayed, energy is untouched) instead of closing the socket and killing the match for both players.
+            if room.energy+1e-8<cost:
+                logger.info("Spawn dropped: insufficient energy (%.2f < %d)",room.energy,cost)
+                return False
             room.energy-=cost
         if isinstance(message,End): room.ended=True
         return True

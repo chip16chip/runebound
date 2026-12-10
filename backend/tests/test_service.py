@@ -77,9 +77,10 @@ def test_energy_is_checked_on_server(client):
         for _ in range(5):
             attacker.send_json({"t":"spawn","type":0,"x":0.5,"y":0.1})
             assert defender.receive_json()["t"]=="spawn"
+        # The sixth summon has no energy: it is dropped (not relayed), and the match goes on.
         attacker.send_json({"t":"spawn","type":0,"x":0.5,"y":0.1})
-        with pytest.raises(WebSocketDisconnect) as error: attacker.receive_json()
-        assert error.value.code==1008
+        defender.send_json({"t":"end","win":True})
+        assert attacker.receive_json()=={"t":"end","win":True}
 
 
 def test_energy_regenerates_with_room_clock():
@@ -89,9 +90,30 @@ def test_energy_regenerates_with_room_clock():
     room=Room(started=True)
     message=Spawn(t="spawn",type=9,x=0.5,y=0.1)
     assert manager.accept_message(room,"att",message)
-    with pytest.raises(ValueError): manager.accept_message(room,"att",message)
-    clock[0]=4
+    assert not manager.accept_message(room,"att",message)
+    clock[0]=9
+    assert not manager.accept_message(room,"att",message)
+    assert room.energy==pytest.approx(9.9)
+    clock[0]=9.2
     assert manager.accept_message(room,"att",message)
+
+
+@pytest.mark.parametrize("tier,cost",[(0,2),(2,3),(3,4),(6,6),(9,10)])
+def test_summon_cost_matches_game_rules(tier,cost):
+    from backend.main import Room,Spawn
+    manager=RoomManager(clock=lambda:0.0)
+    room=Room(started=True,energy=cost)
+    assert manager.accept_message(room,"att",Spawn(t="spawn",type=tier,x=0.5,y=0.0))
+    assert room.energy==pytest.approx(0)
+
+
+def test_bigger_monsters_must_be_summoned_further_back():
+    from pydantic import ValidationError
+    from backend.main import Spawn
+    assert Spawn(t="spawn",type=0,x=0.5,y=0.45).y==0.45
+    assert Spawn(t="spawn",type=9,x=0.5,y=0.225).y==0.225
+    with pytest.raises(ValidationError): Spawn(t="spawn",type=9,x=0.5,y=0.3)
+    with pytest.raises(ValidationError): Spawn(t="spawn",type=6,x=0.5,y=0.45)
 
 
 def test_room_limit(client):

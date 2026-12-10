@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Runebound.AR;
 using Runebound.Gameplay;
+using Runebound.Net;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -14,8 +15,10 @@ namespace Runebound.Game
     /// Day 2 offline game loop: menu, roles, difficulty, free drawing with CNN recognition,
     /// attacker summons against the bot, HUD and win/lose. UI is built at runtime so the scene
     /// only needs references to the AR placement controller, classifier and arena view.
+    /// Day 3 adds online matches over the room server (defender authoritative, attacker mirror)
+    /// and saves every finished match through the backend.
     /// </summary>
-    public sealed class MatchController : MonoBehaviour
+    public sealed partial class MatchController : MonoBehaviour
     {
         public ArenaPlacementController placement;
         public RuneClassifier classifier;
@@ -36,13 +39,28 @@ namespace Runebound.Game
         StrokeGraphic strokeGraphic;
         Text stats, status, prediction, log, energy, multiLabel, pauseLabel, endTitle, endBody, bookText;
         Image hpFill;
-        Button fireButton, resumeButton;
+        Button fireButton, resumeButton, pauseButton;
+        Text menuNote;
         RawImage preview;
         Texture2D previewTexture;
         GameObject menuPanel, bookPanel, endPanel, defenderPanel, attackerPanel;
         readonly List<(Image image, Role role)> roleButtons = new List<(Image, Role)>();
         readonly List<(Image image, Difficulty difficulty)> difficultyButtons = new List<(Image, Difficulty)>();
         readonly List<(Image image, int tier)> pickButtons = new List<(Image, int)>();
+        readonly List<(Image image, bool online)> modeButtons = new List<(Image, bool)>();
+        // Day 3 online
+        const string RecognizedColor = "#ffe3a1", FreeColor = "#77dfea";
+        bool online, waiting;
+        /// <summary>The opponent left a running online match, so this player won by forfeit.</summary>
+        bool forfeitWin;
+        GameObject leavePanel;
+        bool OnlineMatchRunning => inMatch && session != null && session.Config.Remote && !session.Ended && !session.Paused;
+        MultiplayerLink link;
+        float stateClock, matchSeconds;
+        InputField serverInput, roomInput;
+        Text waitingText, runsText;
+        GameObject waitingPanel, runsPanel, onlineFields, difficultyRow;
+        static bool Development => Application.isEditor || Debug.isDebugBuild;
         int screenWidth, screenHeight;
         Rect safeArea;
 
@@ -60,6 +78,7 @@ namespace Runebound.Game
             pick = GameRules.Picks[0];
             RefreshChoices();
             ShowMenu(true);
+            StartMatchProbeIfRequested();
         }
 
         void Update()
@@ -67,10 +86,18 @@ namespace Runebound.Game
             if (screenWidth != Screen.width || screenHeight != Screen.height || safeArea != Screen.safeArea) ApplyLayout();
             view.viewCamera = ActiveCamera();
             var ready = placement == null || placement.IsPlaced;
+            link?.Pump();
             if (inMatch && session != null)
             {
-                var running = ready && !menuOpen && !session.Ended;
+                // An online match is real time for both players: it keeps running behind the menu or before the arena is placed.
+                var running = session.Config.Remote ? !session.Ended : ready && !menuOpen && !session.Ended;
                 if (running) session.Tick(Time.deltaTime);
+                if (running) matchSeconds += Time.deltaTime;
+                if (running && session.Config.Remote && session.Config.Role == Role.Defender && link != null)
+                {
+                    stateClock -= Time.deltaTime;
+                    if (stateClock <= 0) { stateClock = 0.1f; link.SendState(session); } // reference: state at 10 Hz
+                }
                 view.Render(session, running && !session.Paused ? Time.deltaTime : 0);
                 HandlePointer(ready && wasReady && running && !session.Paused);
                 UpdateHud();
@@ -88,7 +115,18 @@ namespace Runebound.Game
 
         void StartMatch()
         {
-            session = new GameSession(new GameConfig { Role = config.Role, Difficulty = config.Difficulty }, random.NextDouble);
+            if (online) { _ = StartOnline(); return; }
+            BeginSession(false);
+        }
+
+        void BeginSession(bool remote)
+        {
+            session = new GameSession(new GameConfig { Role = config.Role, Difficulty = config.Difficulty, Remote = remote }, random.NextDouble);
+            matchSeconds = 0; stateClock = 0; forfeitWin = false;
+            if (remote && link != null)
+            {
+                if (config.Role == Role.Defender) session.ShotFired += p => link.SendShot(p, p.Recognized ? RecognizedColor : FreeColor);
+            }
             session.WaveStarted += wave =>
             {
                 var bosses = GameRules.BossCount(wave, session.Mod);
@@ -104,11 +142,150 @@ namespace Runebound.Game
             defenderPanel.SetActive(config.Role == Role.Defender);
             attackerPanel.SetActive(config.Role == Role.Attacker);
             pauseLabel.text = "Tạm dừng";
+            pauseButton.gameObject.SetActive(!remote); // a real-time match cannot be paused
             prediction.text = "Chưa có hình vẽ";
             SetLog(config.Role == Role.Defender ? "Vẽ lên màn hình rồi thả tay để bắn chính hình vừa vẽ." : "Chọn quái rồi chạm vào nửa xa của sân để thả.");
             ShowMenu(false);
-            Debug.Log($"[Runebound.Game] match_start role={config.Role} difficulty={config.Difficulty} ar={placement != null && placement.IsAR}");
+            Debug.Log($"[Runebound.Game] match_start role={config.Role} difficulty={config.Difficulty} ar={placement != null && placement.IsAR} online={remote} room={(remote ? link?.Room : "-")}");
         }
+
+        // ---------------------------------------------------------------- online
+
+        async System.Threading.Tasks.Task StartOnline()
+        {
+            if (waiting) return;
+            await LeaveRoom();
+            var server = serverInput.text.Trim();
+            var room = roomInput.text.Trim().ToUpperInvariant();
+            roomInput.text = room;
+            PlayerPrefs.SetString("runebound.server", server); PlayerPrefs.SetString("runebound.room", room); PlayerPrefs.Save();
+            Application.runInBackground = true;
+            link = new MultiplayerLink();
+            var current = link;
+            link.Ready += () => { if (link != current) return; waiting = false; waitingPanel.SetActive(false); BeginSession(true); };
+            link.Full += () => { if (link == current) StopWaiting("Vai này trong phòng đã có người. Đổi vai hoặc mã phòng."); };
+            link.OtherLeft += () => { if (link == current) OpponentLeft(); };
+            link.Failed += reason => { if (link == current) OnlineStopped("Mất kết nối server (" + reason + ")."); };
+            link.SpawnReceived += (tier, x, y) => { if (session != null && session.Config.Remote) session.RemoteSpawn(tier, x, y); };
+            link.StateReceived += (hp, score, left, monsters) => session?.ApplyRemoteState(hp, score, left, monsters);
+            link.ShotReceived += (shape, color, x, y) => session?.RemoteShot(shape, x, y, color == RecognizedColor);
+            link.EndReceived += win => { if (session != null && session.Config.Mirror) session.RemoteEnd(win); };
+            waiting = true;
+            waitingText.text = $"Đang kết nối phòng {room}...";
+            waitingPanel.SetActive(true);
+            try
+            {
+                await link.Connect(server, room, config.Role == Role.Defender ? "def" : "att", Development);
+                if (link == current && waiting) waitingText.text = $"Phòng {room}: đang chờ đối thủ ({(config.Role == Role.Defender ? "người thả quái" : "người chống quái")})...";
+            }
+            catch (Exception error)
+            {
+                if (link == current) StopWaiting("Không kết nối được: " + error.Message);
+            }
+        }
+
+        void StopWaiting(string message)
+        {
+            waiting = false;
+            waitingPanel.SetActive(false);
+            SetMenuNote(message);
+            _ = LeaveRoom();
+        }
+
+        /// <summary>
+        /// The opponent left a running match (Leave button, Home, app closed, or their connection died and the server
+        /// noticed). The match cannot go on, so the player still in the room wins by forfeit and saves the result;
+        /// the attacker saves too in this case, because the defender who normally saves is gone.
+        /// </summary>
+        void OpponentLeft()
+        {
+            if (!OnlineMatchRunning) { OnlineStopped("Đối thủ đã rời phòng."); return; }
+            forfeitWin = true;
+            Debug.Log($"[Runebound.Game] opponent_left role={session.Config.Role} forfeit_win=true seconds={matchSeconds:F1}");
+            session.Finish(session.Config.Role == Role.Defender);
+            _ = LeaveRoom();
+        }
+
+        /// <summary>
+        /// The local player leaves a running online match (Leave button or the app goes to the background): a loss here,
+        /// and the server tells the opponent, who wins by forfeit. This side does not save; the opponent does.
+        /// </summary>
+        System.Threading.Tasks.Task ForfeitMatch(string reason)
+        {
+            leavePanel.SetActive(false);
+            if (!OnlineMatchRunning) return LeaveRoom();
+            session.Paused = true;
+            ClearDrawing();
+            endTitle.text = "BẠN THUA";
+            endBody.text = "Bạn đã rời trận online nên bị xử thua. Đối thủ được tính thắng.";
+            endPanel.SetActive(true);
+            Debug.Log($"[Runebound.Game] match_forfeit role={session.Config.Role} reason={reason} seconds={matchSeconds:F1}");
+            return LeaveRoom();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            // Android Home / app switch: a real-time match cannot wait, so leaving the app is leaving the match.
+            if (paused && OnlineMatchRunning) _ = ForfeitMatch("app_paused");
+        }
+
+        /// <summary>Lost the server itself (not the opponent): nobody can tell who won, so stop without a result.</summary>
+        void OnlineStopped(string message)
+        {
+            if (waiting) { StopWaiting(message); return; }
+            if (session == null || session.Ended || !session.Config.Remote) { _ = LeaveRoom(); return; }
+            session.Paused = true;
+            inMatch = true;
+            ClearDrawing();
+            endTitle.text = "TRẬN DỪNG";
+            endBody.text = message + " Kết quả không được tính.";
+            endPanel.SetActive(true);
+            Debug.Log($"[Runebound.Game] match_stopped reason={message}");
+            _ = LeaveRoom();
+        }
+
+        async System.Threading.Tasks.Task LeaveRoom()
+        {
+            var previous = link; link = null;
+            if (previous != null) await previous.Leave();
+        }
+
+        void CancelWaiting() { StopWaiting("Đã hủy chờ đối thủ."); }
+
+        void SaveRun()
+        {
+            if (session == null) return;
+            // Multiplayer: only the authoritative defender saves, so each match is stored once.
+            // Exception: a forfeit win, where the defender is the one who left.
+            if (session.Config.Remote && session.Config.Role != Role.Defender && !forfeitWin) return;
+            string httpBase;
+            try { httpBase = RunReporter.HttpBase(serverInput.text, Development); }
+            catch (Exception error) { Debug.LogWarning("[Runebound.Net] run_save_skipped " + error.Message); return; }
+            var run = new RunRecord
+            {
+                Room = session.Config.Remote ? link?.Room ?? roomInput.text.Trim().ToUpperInvariant() : null,
+                Multiplayer = session.Config.Remote,
+                DefenderWon = session.DefenderWon,
+                Score = session.Score,
+                Wave = session.Config.Duel ? 1 : session.Wave,
+                GateHp = Mathf.Clamp(Mathf.RoundToInt(session.Hp), 0, 100),
+                DurationSeconds = matchSeconds,
+            };
+            StartCoroutine(RunReporter.Save(httpBase, run, message => { if (endPanel.activeSelf) endBody.text += "\n" + message; }));
+        }
+
+        void ShowRuns()
+        {
+            runsPanel.SetActive(true);
+            runsText.text = "Đang tải...";
+            string httpBase;
+            try { httpBase = RunReporter.HttpBase(serverInput.text, Development); }
+            catch (Exception error) { runsText.text = "Địa chỉ server không hợp lệ: " + error.Message; return; }
+            StartCoroutine(RunReporter.Latest(httpBase, (lines, error) =>
+                runsText.text = error ?? (lines.Count == 0 ? "Chưa có trận nào." : string.Join("\n", lines))));
+        }
+
+        void SetMenuNote(string message) { if (menuNote != null) menuNote.text = message; SetLog(message); }
 
         void OnFinished(bool defenderWon)
         {
@@ -124,15 +301,23 @@ namespace Runebound.Game
                 title = defenderWon ? "CHIẾN THẮNG!" : "CỔNG THÀNH THẤT THỦ";
                 body = defenderWon ? $"Bạn đã vượt qua 10 màn! Tổng điểm: {session.Score}." : $"Bạn đã trụ đến màn {session.Wave}. Tổng điểm: {session.Score}.";
             }
+            if (forfeitWin) body = "Đối thủ đã rời trận, bạn được xử thắng.";
+            leavePanel.SetActive(false);
             endTitle.text = title;
             endBody.text = body;
             endPanel.SetActive(true);
-            Debug.Log($"[Runebound.Game] match_end role={session.Config.Role} defender_won={defenderWon} player_won={session.PlayerWon} wave={session.Wave} score={session.Score} hp={Mathf.Max(0, session.Hp):F0}");
+            Debug.Log($"[Runebound.Game] match_end role={session.Config.Role} defender_won={defenderWon} player_won={session.PlayerWon} wave={session.Wave} score={session.Score} hp={Mathf.Max(0, session.Hp):F0} online={session.Config.Remote} forfeit={forfeitWin} seconds={matchSeconds:F1}");
+            if (session.Config.Remote && session.Config.Role == Role.Defender && link != null)
+            {
+                link.SendState(session);
+                link.SendEnd(defenderWon);
+            }
+            SaveRun();
         }
 
         void TogglePause()
         {
-            if (session == null || session.Ended) return;
+            if (session == null || session.Ended || session.Config.Remote) return;
             session.Paused = !session.Paused;
             pauseLabel.text = session.Paused ? "Tiếp tục" : "Tạm dừng";
             if (session.Paused) ClearDrawing();
@@ -150,8 +335,14 @@ namespace Runebound.Game
         void BackToMenu()
         {
             endPanel.SetActive(false);
-            if (session != null && session.Ended) { inMatch = false; view.Clear(); }
+            if (session != null && (session.Ended || (session.Config.Remote && session.Paused))) { inMatch = false; view.Clear(); _ = LeaveRoom(); }
             ShowMenu(true);
+        }
+
+        void Rematch()
+        {
+            if (session != null && session.Config.Remote) { endPanel.SetActive(false); inMatch = false; view.Clear(); }
+            StartMatch();
         }
 
         // ---------------------------------------------------------------- input
@@ -282,13 +473,22 @@ namespace Runebound.Game
             if (!plane.Raycast(ray, out var distance)) return;
             var field = view.ToField(view.arena.InverseTransformPoint(ray.GetPoint(distance)));
             if (field.x < -0.05f || field.x > 1.05f || field.y < -0.2f || field.y > 1.1f) { SetLog("Chạm vào trong sân để thả quái."); return; }
-            var name = GameRules.Monsters[pick].Name;
-            if (session.Summon(pick, field.x, field.y))
+            SummonField(pick, field.x, field.y);
+        }
+
+        /// <summary>Summon at a field position (touch, or the Day 3 match probe); online it is also sent to the room.</summary>
+        bool SummonField(int tier, float x, float y)
+        {
+            var name = GameRules.Monsters[tier].Name;
+            if (session.Summon(tier, x, y))
             {
+                if (session.Config.Mirror && link != null) { var p = GameRules.ClampSummon(tier, x, y); link.SendSpawn(tier, p.X, p.Y); }
                 SetLog("Đã thả " + name);
-                Debug.Log($"[Runebound.Game] summon tier={pick} x={field.x:F2} y={Mathf.Min(field.y, GameRules.MaxSummonYFor(pick)):F2} energy={session.Energy:F1}");
+                Debug.Log($"[Runebound.Game] summon tier={tier} x={x:F2} y={Mathf.Min(y, GameRules.MaxSummonYFor(tier)):F2} energy={session.Energy:F1}");
+                return true;
             }
-            else SetLog("Chưa đủ năng lượng cho " + name);
+            SetLog("Chưa đủ năng lượng cho " + name);
+            return false;
         }
 
         void ShowPreview(float[] pixels)
@@ -311,7 +511,7 @@ namespace Runebound.Game
         {
             var hp = Mathf.Max(0, Mathf.RoundToInt(session.Hp));
             stats.text = session.Config.Duel
-                ? $"Còn {Mathf.CeilToInt(session.TimeLeft)}s   Điểm {session.Score}   Quái {session.Monsters.Count}   Cổng {hp}"
+                ? (session.Config.Remote ? $"Online {link?.Room}   " : "") + $"Còn {Mathf.CeilToInt(session.TimeLeft)}s   Điểm {session.Score}   Quái {session.Monsters.Count}   Cổng {hp}"
                 : $"Màn {session.Wave}/10   Điểm {session.Score}   Quái còn {session.Remaining}   Cổng {hp}";
             hpFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(session.Hp / 100f), 1);
             energy.text = $"Năng lượng {Mathf.FloorToInt(session.Energy)}/10";
@@ -325,6 +525,9 @@ namespace Runebound.Game
             foreach (var (image, role) in roleButtons) image.color = role == config.Role ? ActiveColor : ButtonColor;
             foreach (var (image, difficulty) in difficultyButtons) image.color = difficulty == config.Difficulty ? ActiveColor : ButtonColor;
             foreach (var (image, tier) in pickButtons) image.color = tier == pick ? ActiveColor : ButtonColor;
+            foreach (var (image, isOnline) in modeButtons) image.color = isOnline == online ? ActiveColor : ButtonColor;
+            if (onlineFields != null) onlineFields.SetActive(online);
+            if (difficultyRow != null) difficultyRow.SetActive(!online);
         }
 
         // ---------------------------------------------------------------- UI construction
@@ -363,7 +566,8 @@ namespace Runebound.Game
             hpFill.raycastTarget = false;
             var actions = new (string label, Action action)[]
             {
-                ("Menu", () => { if (session != null && !session.Ended && !session.Paused) TogglePause(); ShowMenu(true); }),
+                // In a running online match the Menu button asks to leave (a forfeit) instead of opening the menu behind a live match.
+                ("Menu", () => { if (OnlineMatchRunning) { leavePanel.SetActive(true); return; } if (session != null && !session.Ended && !session.Paused) TogglePause(); ShowMenu(true); }),
                 ("Tạm dừng", TogglePause),
                 ("AR", () => placement?.UseAR()),
                 ("Đặt lại", () => placement?.ResetPlacement()),
@@ -373,7 +577,7 @@ namespace Runebound.Game
             {
                 var b = MakeButton(top, actions[i].label, actions[i].action, 20);
                 Place((RectTransform)b.transform, i / 5f, (i + 1) / 5f, -66, -114, 4, -4);
-                if (i == 1) pauseLabel = b.GetComponentInChildren<Text>();
+                if (i == 1) { pauseLabel = b.GetComponentInChildren<Text>(); pauseButton = b; }
             }
             status = Label(top, "AR Status", "Đang khởi tạo...", 17, TextAnchor.MiddleLeft, new Color(0.75f, 0.83f, 0.93f));
             Place(status.rectTransform, 0, 1, -118, -166, 12, -12);
@@ -444,16 +648,56 @@ namespace Runebound.Game
             var roles = Row(column);
             roleButtons.Add((MakeButton(roles, "Người chống quái", () => { config.Role = Role.Defender; RefreshChoices(); }, 20).GetComponent<Image>(), Role.Defender));
             roleButtons.Add((MakeButton(roles, "Người thả quái", () => { config.Role = Role.Attacker; RefreshChoices(); }, 20).GetComponent<Image>(), Role.Attacker));
-            Header(column, "Độ khó của bot", 20, Teal);
-            var difficulties = Row(column);
+            Header(column, "Chế độ", 20, Teal);
+            var modes = Row(column);
+            modeButtons.Add((MakeButton(modes, "Offline (bot)", () => { online = false; RefreshChoices(); }, 20).GetComponent<Image>(), false));
+            modeButtons.Add((MakeButton(modes, "Online 2 người", () => { online = true; RefreshChoices(); }, 20).GetComponent<Image>(), true));
+            var fields = Row(column);
+            onlineFields = fields.gameObject;
+            serverInput = MakeInput(fields, PlayerPrefs.GetString("runebound.server", "ws://127.0.0.1:8000/"), "Server ws://...");
+            roomInput = MakeInput(fields, PlayerPrefs.GetString("runebound.room", "ROOM1"), "Mã phòng");
+            roomInput.characterLimit = 12;
+            var difficultyBlock = new GameObject("Difficulty Block", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            difficultyBlock.transform.SetParent(column, false);
+            var blockLayout = difficultyBlock.GetComponent<VerticalLayoutGroup>();
+            blockLayout.spacing = 10; blockLayout.childControlWidth = blockLayout.childControlHeight = true; blockLayout.childForceExpandHeight = false;
+            difficultyRow = difficultyBlock;
+            Header(difficultyBlock.transform, "Độ khó của bot", 20, Teal);
+            var difficulties = Row(difficultyBlock.transform);
             difficultyButtons.Add((MakeButton(difficulties, "Dễ", () => { config.Difficulty = Difficulty.Easy; RefreshChoices(); }, 20).GetComponent<Image>(), Difficulty.Easy));
             difficultyButtons.Add((MakeButton(difficulties, "Khó", () => { config.Difficulty = Difficulty.Hard; RefreshChoices(); }, 20).GetComponent<Image>(), Difficulty.Hard));
-            Header(column, "Chế độ: Offline đấu với bot. Multiplayer 2 người sẽ được ghép vào trận ở bước sau.", 16, new Color(0.68f, 0.75f, 0.85f));
+            menuNote = Header(column, "Online: hai máy cùng server, cùng mã phòng, mỗi máy một vai.", 16, new Color(0.68f, 0.75f, 0.85f));
             var actions = Row(column);
             resumeButton = MakeButton(actions, "Tiếp tục", () => { ShowMenu(false); if (session != null && session.Paused) TogglePause(); }, 22);
             MakeButton(actions, "Vào trận mới", StartMatch, 22).GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.65f);
             var extras = Row(column);
             MakeButton(extras, "Sách phép thuật", () => { bookPanel.SetActive(true); }, 20);
+            MakeButton(extras, "Trận gần đây", ShowRuns, 20);
+
+            runsPanel = Panel(safeRoot, "Runs", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject;
+            runsPanel.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.12f, 0.98f);
+            var runsColumn = Column(runsPanel.transform, 680);
+            Header(runsColumn, "20 trận gần đây (server)", 32, Gold);
+            runsText = Header(runsColumn, "", 17, new Color(0.85f, 0.9f, 0.97f));
+            MakeButton(Row(runsColumn), "Quay lại", () => runsPanel.SetActive(false), 20);
+            runsPanel.SetActive(false);
+
+            waitingPanel = Panel(safeRoot, "Waiting", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300, -130), new Vector2(300, 130)).gameObject;
+            waitingPanel.GetComponent<Image>().color = new Color(0.06f, 0.1f, 0.2f, 0.98f);
+            var waitColumn = Column(waitingPanel.transform, 560);
+            waitingText = Header(waitColumn, "", 22, new Color(0.85f, 0.9f, 0.97f));
+            MakeButton(Row(waitColumn), "Hủy", CancelWaiting, 20);
+            waitingPanel.SetActive(false);
+
+            leavePanel = Panel(safeRoot, "Leave", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-330, -150), new Vector2(330, 150)).gameObject;
+            leavePanel.GetComponent<Image>().color = new Color(0.06f, 0.1f, 0.2f, 0.98f);
+            var leaveColumn = Column(leavePanel.transform, 620);
+            Header(leaveColumn, "Rời trận online?", 28, Gold);
+            Header(leaveColumn, "Trận vẫn đang chạy. Nếu rời, bạn bị xử thua và đối thủ được tính thắng.", 18, new Color(0.85f, 0.9f, 0.97f));
+            var leaveRow = Row(leaveColumn);
+            MakeButton(leaveRow, "Ở lại", () => leavePanel.SetActive(false), 20);
+            MakeButton(leaveRow, "Rời trận", () => { _ = ForfeitMatch("button"); }, 20).GetComponent<Image>().color = new Color(0.62f, 0.22f, 0.22f);
+            leavePanel.SetActive(false);
 
             bookPanel = Panel(safeRoot, "Book", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject;
             bookPanel.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.12f, 0.98f);
@@ -463,7 +707,7 @@ namespace Runebound.Game
             bookText = Header(bookColumn, lines, 22, new Color(0.85f, 0.9f, 0.97f));
             Header(bookColumn,
                 "Vẽ bất kỳ hình nào cũng gây sát thương. Hình phức tạp mạnh hơn; AI nhận ra một trong sáu mẫu với độ tin cậy từ 70% sẽ cộng thêm thưởng theo độ khó của mẫu. "
-                + "Quái đi tới cổng sẽ trừ máu cổng. Vượt 10 màn để thắng.\nNgười thả quái: tiêu năng lượng để thả quái, bot sẽ bắn chặn; quái càng to càng phải thả xa cổng. Giữ cổng tới hết 120 giây thì bên chống thắng.",
+                + "Quái đi tới cổng sẽ trừ máu cổng. Vượt 10 màn để thắng.\nNgười thả quái: tiêu năng lượng để thả quái, bot sẽ bắn chặn; quái càng to càng phải thả xa cổng. Giữ cổng tới hết 120 giây thì bên chống thắng.\nOnline: hai người chơi thật cùng mã phòng; bên chống thay cho bot.",
                 17, new Color(0.75f, 0.83f, 0.93f));
             MakeButton(Row(bookColumn), "Quay lại", () => bookPanel.SetActive(false), 20);
             bookPanel.SetActive(false);
@@ -477,7 +721,7 @@ namespace Runebound.Game
             endTitle = Header(column, "", 40, Gold);
             endBody = Header(column, "", 20, new Color(0.8f, 0.86f, 0.95f));
             var row = Row(column);
-            MakeButton(row, "Chơi lại", StartMatch, 22).GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.65f);
+            MakeButton(row, "Chơi lại", Rematch, 22).GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.65f);
             MakeButton(row, "Về menu", BackToMenu, 22);
             endPanel.SetActive(false);
         }
@@ -552,6 +796,24 @@ namespace Runebound.Game
             return button;
         }
 
+        InputField MakeInput(Transform parent, string value, string placeholder)
+        {
+            var go = new GameObject("Input " + placeholder, typeof(RectTransform), typeof(Image), typeof(InputField), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<Image>().color = new Color(0.08f, 0.12f, 0.22f, 1f);
+            go.GetComponent<LayoutElement>().preferredHeight = 58;
+            var text = Label(go.transform, "Text", "", 18, TextAnchor.MiddleLeft, Color.white);
+            text.supportRichText = false; text.resizeTextForBestFit = false;
+            Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(10, 2); text.rectTransform.offsetMax = new Vector2(-10, -2);
+            var hint = Label(go.transform, "Placeholder", placeholder, 18, TextAnchor.MiddleLeft, new Color(0.6f, 0.66f, 0.76f));
+            hint.resizeTextForBestFit = false;
+            Stretch(hint.rectTransform); hint.rectTransform.offsetMin = new Vector2(10, 2); hint.rectTransform.offsetMax = new Vector2(-10, -2);
+            var input = go.GetComponent<InputField>();
+            input.textComponent = text; input.placeholder = hint; input.lineType = InputField.LineType.SingleLine;
+            input.text = value;
+            return input;
+        }
+
         Transform Column(Transform parent, float width)
         {
             var go = new GameObject("Column", typeof(RectTransform), typeof(VerticalLayoutGroup));
@@ -589,7 +851,10 @@ namespace Runebound.Game
         void OnDestroy()
         {
             if (previewTexture != null) Destroy(previewTexture);
+            link?.Dispose();
         }
+
+        void OnApplicationQuit() { link?.Dispose(); }
     }
 
     /// <summary>Tiny helper that runs a callback when a panel becomes active.</summary>

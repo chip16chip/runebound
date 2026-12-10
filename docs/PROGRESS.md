@@ -346,3 +346,11 @@ Kiểm chứng: EditMode 60/60 PASS; Play mode Editor sân 3D chạy được v�
 - Còn mở: vạch thẳng ngắn = Kiếm, chế độ đấu với bot lệch, Tia chớp nhận kém.
 - Lần 5 (08/12): chặn vạch thẳng = Kiếm bằng độ phức tạp tối thiểu 0,1 cho thưởng nhận diện. Cân bằng đấu với bot: giá quái 2/3/4/6/10, quái to phải thả xa cổng (`0,45 − 0,025·tier`), bot Dễ 26 dmg/1,6 s, Khó 40 dmg/0,85 s. Mô phỏng (`-- duel`): bot Dễ chỉ thắng người spam tier 0; bot Khó chỉ thua lối tier 9 + bầy tier 0 (60%). EditMode 64/65 (fail vẫn là test shader Ngày 1). APK `builds/Android/Runebound-Day2-Game-DuelBalance.apk` (SHA-256 `2ae71e6242ca7567…`), chơi thật: 4/4 vạch quẹt bị tính hình tự do; đấu bot Dễ đủ 120 s, bot thắng còn 20 HP.
 - Chốt Ngày 2 (08/12): sửa lỗi chuyển AR → 3D (`ARAnchor.OnDisable` gọi manager đã tắt). APK `Runebound-Day2-Game-Final2.apk` thử 12 lần đặt sân, 8 lần Đặt lại, 8 lần sang 3D, 0 lỗi. Bạn chốt công thức sát thương, giữ ảnh hưởng tốc độ vẽ và cân bằng hiện tại. EditMode 64/65. Còn mở sang Ngày 3: phiên ≥ 10 phút, Tia chớp nhận yếu.
+
+### 10/12/2026 — Ngày 3: multiplayer trong game
+
+- pytest 22/22, EditMode 74/75 (test hỏng vẫn là test shader Ngày 1 chỉ hỏng ở batchmode). Backend Docker → TiDB Cloud: POST 201, gửi lại 200, GET đúng 1 bản ghi.
+- Thêm chế độ tự chơi `-rb-match` và `tools/test_day3_match.py`: hai bản Windows thật đánh với nhau. Bốn kịch bản đạt: bên chống thắng (120 s, 1108 state), bên thả thắng, bên chống rời, bên thả rời. Mỗi trận có kết quả lưu đúng 1 bản ghi TiDB; rời phòng không có exception.
+- Sửa lỗi P1: server đóng socket khi lượt thả đến sớm hơn lúc đủ năng lượng (do độ trễ mạng), làm hủy trận. Giờ server bỏ qua lượt đó, client online giữ dư 0,25 năng lượng.
+- Build `Runebound-Day3-Win3`, `Runebound-Day3-Online2.apk`. Còn lại: thử điện thoại–PC qua USB, ảnh TiDB SQL Editor, người chơi thật bấm menu, các việc mang từ Ngày 2. Chi tiết `24_DAY3_MULTIPLAYER.md`.
+- Điện thoại–PC qua USB (APK `Online2`): USB1 (điện thoại chống AR, bên thả thắng), USB2 (đổi vai, bên chống thắng 120 s), mỗi trận 1 bản ghi. Bạn phát hiện lỗi P1: một bên bấm Menu giữa trận thì bên kia vẫn chơi tiếp. Đổi luật: rời trận (nút Rời trận hoặc app xuống nền) bị xử thua, đối thủ được báo và thắng, bên ở lại lưu kết quả; server ping WebSocket 5 s. Tự chơi Windows 4/4, điện thoại–PC F1/F2 đạt. Build `Win4`, `Runebound-Day3-Online3.apk`.
