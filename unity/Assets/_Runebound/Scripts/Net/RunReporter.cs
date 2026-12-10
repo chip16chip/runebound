@@ -139,6 +139,29 @@ namespace Runebound.Net
                 if (pending[i].Value<string>("id") == id) { pending.RemoveAt(i); StorePending(pending); return; }
         }
 
+        /// <summary>
+        /// Day 4 join-by-code: asks GET /api/rooms/{code} whether someone is waiting in that room and which role is
+        /// still free. done(freeRole, error): freeRole is "def" or "att"; error is a message for the player.
+        /// </summary>
+        public static IEnumerator FindRoom(string httpBase, string room, Action<string, string> done)
+        {
+            using (var request = UnityWebRequest.Get(httpBase + "/api/rooms/" + Uri.EscapeDataString(room)))
+            {
+                request.timeout = 10;
+                yield return request.SendWebRequest();
+                var code = request.responseCode;
+                Debug.Log($"[Runebound.Net] room_lookup room={room} code={code}");
+                if (code == 404) { done?.Invoke(null, $"Không có phòng {room}. Kiểm tra lại mã, hoặc nhờ đối thủ bấm Tạo phòng trước."); yield break; }
+                if (code == 422) { done?.Invoke(null, $"Mã phòng {room} không hợp lệ."); yield break; }
+                if (request.result != UnityWebRequest.Result.Success) { done?.Invoke(null, $"Không kết nối được server ({code})."); yield break; }
+                string free;
+                try { free = JObject.Parse(request.downloadHandler.text).Value<string>("free"); }
+                catch (Exception error) { done?.Invoke(null, "Dữ liệu phòng không hợp lệ: " + error.GetType().Name); yield break; }
+                if (free != "def" && free != "att") { done?.Invoke(null, $"Phòng {room} đã đủ 2 người."); yield break; }
+                done?.Invoke(free, null);
+            }
+        }
+
         public static IEnumerator Latest(string httpBase, Action<List<string>, string> done)
         {
             using (var request = UnityWebRequest.Get(httpBase + "/api/runs"))

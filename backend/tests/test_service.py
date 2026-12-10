@@ -161,3 +161,37 @@ def test_client_websocket_wait_has_deadline(client):
     with websocket(client,"/ws/WAIT?role=def",timeout=0.05) as socket:
         with pytest.raises(TimeoutError):
             socket.receive_json()
+
+
+def test_status_counts_players_and_masks_room_codes(client):
+    assert client.get("/api/status").json()=={"rooms":0,"players":0,"playing":0,"list":[]}
+    with websocket(client,"/ws/ABCDE?role=def") as defender:
+        status=client.get("/api/status").json()
+        assert (status["rooms"],status["players"],status["playing"])==(1,1,0)
+        assert status["list"][0]["room"]=="AB***" and status["list"][0]["state"]=="waiting"
+        with websocket(client,"/ws/ABCDE?role=att") as attacker:
+            defender.receive_json(); attacker.receive_json()
+            status=client.get("/api/status").json()
+            assert (status["rooms"],status["players"],status["playing"])==(1,2,1)
+            assert status["list"][0]["roles"]==["att","def"]
+            assert client.get("/health").json()["players"]==2
+            assert "ABCDE" not in client.get("/api/status").text
+    assert client.get("/api/status").json()["players"]==0
+
+
+def test_status_page_is_html(client):
+    page=client.get("/status")
+    assert page.status_code==200 and page.headers["content-type"].startswith("text/html")
+    assert "/api/status" in page.text and page.headers["cache-control"]=="no-store"
+
+
+def test_room_lookup_for_join_by_code(client):
+    assert client.get("/api/rooms/NOPE1").status_code==404
+    assert client.get("/api/rooms/bad.code").status_code==422
+    with websocket(client,"/ws/K7M2P?role=att") as attacker:
+        found=client.get("/api/rooms/k7m2p").json()
+        assert found=={"code":"K7M2P","free":"def","started":False,"ended":False}
+        with websocket(client,"/ws/K7M2P?role=def") as defender:
+            attacker.receive_json(); defender.receive_json()
+            assert client.get("/api/rooms/K7M2P").json()["free"] is None
+    assert client.get("/api/rooms/K7M2P").status_code==404

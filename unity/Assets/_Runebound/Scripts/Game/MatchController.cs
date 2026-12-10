@@ -59,7 +59,8 @@ namespace Runebound.Game
         float stateClock, matchSeconds;
         InputField serverInput, roomInput;
         Text waitingText, waitingButtonLabel, runsText;
-        GameObject waitingPanel, runsPanel, onlineFields, difficultyRow;
+        GameObject waitingPanel, runsPanel, onlineFields, onlineActions, difficultyRow, copyCodeButton;
+        bool findingRoom;
         static bool Development => Application.isEditor || Debug.isDebugBuild;
         int screenWidth, screenHeight;
         Rect safeArea;
@@ -163,7 +164,7 @@ namespace Runebound.Game
             Application.runInBackground = true;
             link = new MultiplayerLink();
             var current = link;
-            link.Ready += () => { if (link != current) return; waiting = false; waitingPanel.SetActive(false); BeginSession(true); };
+            link.Ready += () => { if (link != current) return; waiting = false; copyCodeButton.SetActive(false); waitingPanel.SetActive(false); BeginSession(true); };
             var roleName = config.Role == Role.Defender ? "Người chống quái" : "Người thả quái";
             link.Full += () => { if (link == current) StopWaiting($"Phòng {room} đã có {roleName}. Chọn vai còn lại hoặc đổi mã phòng.", true); };
             link.OtherLeft += () => { if (link == current) OpponentLeft(); };
@@ -179,7 +180,12 @@ namespace Runebound.Game
             try
             {
                 await link.Connect(server, room, config.Role == Role.Defender ? "def" : "att", Development);
-                if (link == current && waiting) waitingText.text = $"Phòng {room}: đang chờ đối thủ ({(config.Role == Role.Defender ? "người thả quái" : "người chống quái")})...";
+                if (link == current && waiting)
+                {
+                    // Day 4: the code is the invitation, so show it large with a copy button.
+                    waitingText.text = $"Mã phòng\n<size=54><b>{room}</b></size>\nGửi mã này cho đối thủ: Online → nhập mã → Vào bằng mã.\nĐang chờ {(config.Role == Role.Defender ? "người thả quái" : "người chống quái")}...";
+                    copyCodeButton.SetActive(true);
+                }
             }
             catch (Exception error)
             {
@@ -191,6 +197,7 @@ namespace Runebound.Game
         void StopWaiting(string message, bool notice = false)
         {
             waiting = false;
+            copyCodeButton.SetActive(false);
             waitingPanel.SetActive(notice);
             if (notice) { waitingText.text = message; waitingButtonLabel.text = "Đóng"; }
             SetMenuNote(message);
@@ -256,6 +263,43 @@ namespace Runebound.Game
         }
 
         void CancelWaiting() { StopWaiting("Đã hủy chờ đối thủ."); }
+
+        /// <summary>Day 4: a fresh code for this player's chosen role; the opponent joins with it and gets the other role.</summary>
+        void CreateRoom()
+        {
+            if (waiting || findingRoom) return;
+            roomInput.text = RoomCodes.Generate(random.NextDouble);
+            Debug.Log($"[Runebound.Game] room_created room={roomInput.text} role={config.Role}");
+            _ = StartOnline();
+        }
+
+        /// <summary>Day 4: join a room someone already opened; the role is whichever one is still free.</summary>
+        void JoinByCode()
+        {
+            if (waiting || findingRoom) return;
+            var room = RoomCodes.Normalize(roomInput.text);
+            roomInput.text = room;
+            if (room.Length == 0) { SetMenuNote("Nhập mã phòng đối thủ gửi cho bạn."); return; }
+            string httpBase;
+            try { httpBase = RunReporter.HttpBase(serverInput.text, Development); }
+            catch (Exception error) { SetMenuNote("Địa chỉ server không hợp lệ: " + error.Message); return; }
+            findingRoom = true;
+            SetMenuNote($"Đang tìm phòng {room}...");
+            StartCoroutine(RunReporter.FindRoom(httpBase, room, (free, error) =>
+            {
+                findingRoom = false;
+                if (error != null)
+                {
+                    SetMenuNote(error);
+                    waitingText.text = error; waitingButtonLabel.text = "Đóng"; copyCodeButton.SetActive(false); waitingPanel.SetActive(true);
+                    return;
+                }
+                config.Role = free == "def" ? Role.Defender : Role.Attacker;
+                RefreshChoices();
+                Debug.Log($"[Runebound.Game] room_join room={room} role={config.Role}");
+                _ = StartOnline();
+            }));
+        }
 
         void SaveRun()
         {
@@ -532,6 +576,7 @@ namespace Runebound.Game
             foreach (var (image, tier) in pickButtons) image.color = tier == pick ? ActiveColor : ButtonColor;
             foreach (var (image, isOnline) in modeButtons) image.color = isOnline == online ? ActiveColor : ButtonColor;
             if (onlineFields != null) onlineFields.SetActive(online);
+            if (onlineActions != null) onlineActions.SetActive(online);
             if (difficultyRow != null) difficultyRow.SetActive(!online);
         }
 
@@ -662,6 +707,10 @@ namespace Runebound.Game
             serverInput = MakeInput(fields, PlayerPrefs.GetString("runebound.server", "ws://127.0.0.1:8000/"), "Server ws://...");
             roomInput = MakeInput(fields, PlayerPrefs.GetString("runebound.room", "ROOM1"), "Mã phòng");
             roomInput.characterLimit = 12;
+            var roomActions = Row(column);
+            onlineActions = roomActions.gameObject;
+            MakeButton(roomActions, "Tạo phòng (vai đang chọn)", CreateRoom, 19).GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.65f);
+            MakeButton(roomActions, "Vào bằng mã", JoinByCode, 19).GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.65f);
             var difficultyBlock = new GameObject("Difficulty Block", typeof(RectTransform), typeof(VerticalLayoutGroup));
             difficultyBlock.transform.SetParent(column, false);
             var blockLayout = difficultyBlock.GetComponent<VerticalLayoutGroup>();
@@ -671,7 +720,7 @@ namespace Runebound.Game
             var difficulties = Row(difficultyBlock.transform);
             difficultyButtons.Add((MakeButton(difficulties, "Dễ", () => { config.Difficulty = Difficulty.Easy; RefreshChoices(); }, 20).GetComponent<Image>(), Difficulty.Easy));
             difficultyButtons.Add((MakeButton(difficulties, "Khó", () => { config.Difficulty = Difficulty.Hard; RefreshChoices(); }, 20).GetComponent<Image>(), Difficulty.Hard));
-            menuNote = Header(column, "Online: hai máy cùng server, cùng mã phòng, mỗi máy một vai.", 16, new Color(0.68f, 0.75f, 0.85f));
+            menuNote = Header(column, "Online: một máy bấm Tạo phòng rồi gửi mã, máy kia nhập mã và bấm Vào bằng mã. Không cần chung Wi-Fi.", 16, new Color(0.68f, 0.75f, 0.85f));
             var actions = Row(column);
             resumeButton = MakeButton(actions, "Tiếp tục", () => { ShowMenu(false); if (session != null && session.Paused) TogglePause(); }, 22);
             MakeButton(actions, "Vào trận mới", StartMatch, 22).GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.65f);
@@ -689,11 +738,19 @@ namespace Runebound.Game
             MakeButton(runsBack, "Quay lại", () => runsPanel.SetActive(false), 20);
             runsPanel.SetActive(false);
 
-            waitingPanel = Panel(safeRoot, "Waiting", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300, -130), new Vector2(300, 130)).gameObject;
+            waitingPanel = Panel(safeRoot, "Waiting", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-310, -190), new Vector2(310, 190)).gameObject;
             waitingPanel.GetComponent<Image>().color = new Color(0.06f, 0.1f, 0.2f, 0.98f);
             var waitColumn = Column(waitingPanel.transform, 560);
             waitingText = Header(waitColumn, "", 22, new Color(0.85f, 0.9f, 0.97f));
-            var waitingButton = MakeButton(Row(waitColumn), "Hủy", () => { if (waiting) CancelWaiting(); else waitingPanel.SetActive(false); }, 20);
+            var waitRow = Row(waitColumn);
+            var copyButton = MakeButton(waitRow, "Sao chép mã", () =>
+            {
+                GUIUtility.systemCopyBuffer = link?.Room ?? roomInput.text;
+                SetMenuNote("Đã sao chép mã phòng " + GUIUtility.systemCopyBuffer + ".");
+            }, 20);
+            copyCodeButton = copyButton.gameObject;
+            copyCodeButton.SetActive(false);
+            var waitingButton = MakeButton(waitRow, "Hủy", () => { if (waiting) CancelWaiting(); else waitingPanel.SetActive(false); }, 20);
             waitingButtonLabel = waitingButton.GetComponentInChildren<Text>();
             waitingPanel.SetActive(false);
 

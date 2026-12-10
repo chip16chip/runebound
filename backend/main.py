@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, TypeAdapter, ValidationError, field_validator, model_validator
 
@@ -130,6 +131,7 @@ class Room:
     ended: bool = False
     energy: float = 10.0
     energy_at: float = 0.0
+    opened_at: float = 0.0
 
 
 class RoomManager:
@@ -144,7 +146,7 @@ class RoomManager:
             room=self.rooms.get(code)
             if room is None:
                 if len(self.rooms)>=self.maximum: return None,[]
-                room=self.rooms[code]=Room()
+                room=self.rooms[code]=Room(opened_at=self.clock())
             if role in room.players or room.ended: return None,[]
             room.players[role]=socket
             peers=[]
@@ -165,6 +167,29 @@ class RoomManager:
             if not room.players: self.rooms.pop(code,None)
             return other
 
+    def players(self):
+        return sum(len(room.players) for room in self.rooms.values())
+
+    def lookup(self,code):
+        """Day 4 join-by-code: tell a client whether a room is waiting and which role is still free."""
+        room=self.rooms.get(code)
+        if room is None: return None
+        free=[role for role in ("def","att") if role not in room.players]
+        return {"code":code,"free":free[0] if len(free)==1 and not room.ended else None,
+                "started":room.started,"ended":room.ended}
+
+    def snapshot(self):
+        """Public status for /status. Room codes are masked so strangers cannot join a waiting room."""
+        now=self.clock()
+        rooms=[]
+        for code,room in list(self.rooms.items()):
+            state="ended" if room.ended else "playing" if room.started else "waiting"
+            rooms.append({"room":code[:2]+"*"*(len(code)-2),"state":state,
+                          "roles":sorted(room.players),"age_s":round(max(0,now-room.opened_at))})
+        rooms.sort(key=lambda item:item["age_s"])
+        return {"rooms":len(rooms),"players":sum(len(item["roles"]) for item in rooms),
+                "playing":sum(item["state"]=="playing" for item in rooms),"list":rooms}
+
     def accept_message(self,room,role,message):
         if not room.started: raise ValueError("Room not ready")
         if room.ended: return False
@@ -184,6 +209,44 @@ class RoomManager:
             room.energy-=cost
         if isinstance(message,End): room.ended=True
         return True
+
+
+STATUS_PAGE="""<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runebound server</title>
+<style>
+body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#10131a;color:#e8ecf3}
+main{max-width:720px;margin:0 auto;padding:32px 20px}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}.sub{color:#8b94a7;font-size:14px;margin:0 0 28px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.tile{background:#1a1f2b;border-radius:10px;padding:16px}.tile b{display:block;font-size:40px;font-weight:600}
+.tile span{color:#8b94a7;font-size:13px}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #262c3a}th{color:#8b94a7;font-weight:500}
+.playing{color:#6fd39a}.waiting{color:#e9c46a}.ended{color:#8b94a7}.err{color:#ef7b7b}
+</style></head><body><main>
+<h1>Runebound server</h1><p class="sub" id="sub">Đang tải…</p>
+<div class="tiles"><div class="tile"><b id="players">–</b><span>người chơi đang online</span></div>
+<div class="tile"><b id="playing">–</b><span>trận đang đấu</span></div>
+<div class="tile"><b id="rooms">–</b><span>phòng đang mở</span></div></div>
+<table><thead><tr><th>Phòng</th><th>Trạng thái</th><th>Vai đã vào</th><th>Mở được</th></tr></thead>
+<tbody id="list"></tbody></table></main>
+<script>
+const label={playing:"Đang đấu",waiting:"Chờ đối thủ",ended:"Đã kết thúc"};
+const role={def:"Chống quái",att:"Thả quái"};
+async function tick(){
+  try{
+    const r=await fetch("/api/status",{cache:"no-store"});const s=await r.json();
+    for(const k of ["players","playing","rooms"])document.getElementById(k).textContent=s[k];
+    const body=document.getElementById("list");body.replaceChildren();
+    for(const it of s.list){const tr=document.createElement("tr");
+      for(const [text,cls] of [[it.room,""],[label[it.state],it.state],[it.roles.map(x=>role[x]).join(", "),""],[it.age_s+" s",""]]){
+        const td=document.createElement("td");td.textContent=text;if(cls)td.className=cls;tr.append(td);}
+      body.append(tr);}
+    document.getElementById("sub").textContent="Cập nhật lúc "+new Date().toLocaleTimeString("vi-VN");
+  }catch(e){const sub=document.getElementById("sub");sub.textContent="Mất kết nối tới server";sub.className="sub err";}
+}
+tick();setInterval(tick,2000);
+</script></body></html>"""
 
 
 async def send_safely(socket,payload):
@@ -224,7 +287,24 @@ def create_app(database=None,manager=None,receive_timeout=150):
 
     @app.get("/health")
     def health():
-        return {"ok":True,"rooms":len(manager.rooms),"database_configured":database.engine is not None}
+        return {"ok":True,"rooms":len(manager.rooms),"players":manager.players(),
+                "database_configured":database.engine is not None}
+
+    @app.get("/api/status")
+    def status_json():
+        return manager.snapshot()
+
+    @app.get("/status",response_class=HTMLResponse)
+    def status_page():
+        return HTMLResponse(STATUS_PAGE,headers={"Cache-Control":"no-store"})
+
+    @app.get("/api/rooms/{room_code}")
+    def room_lookup(room_code:str):
+        code=room_code.upper()
+        if not ROOM.fullmatch(code): raise HTTPException(422,"Mã phòng không hợp lệ")
+        found=manager.lookup(code)
+        if found is None: raise HTTPException(404,"Không có phòng với mã này")
+        return found
 
     @app.post("/api/runs")
     def save_run(run:RunCreate,response:Response):

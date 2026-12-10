@@ -358,3 +358,10 @@ Kiểm chứng: EditMode 60/60 PASS; Play mode Editor sân 3D chạy được v�
 - Đóng Ngày 3: ảnh SQL Editor TiDB khớp API; nút Home giữa trận trên điện thoại (H1) bị xử thua, PC thắng và lưu. APK cuối `Runebound-Day3-Final.apk`. Chuyển sang Ngày 4: chơi ≥ 10 phút trên điện thoại, Tia chớp, đo FPS khi gửi state 10 Hz, `low_memory` thường xuyên.
 - Cân bằng sau Ngày 3 (10/12): bạn thấy quái quá yếu khi bên chống spam. Trận 1v1 (online và đấu bot) máu quái ×1,5 (`GameRules.MonsterHpBoost`), sát thương bot ×1,5 (Dễ 39, Khó 60) để đấu bot giữ nguyên cân bằng (mô phỏng `duel 100` khớp trước khi sửa). Chế độ 10 màn giữ máu cũ: nếu tăng, mô phỏng Khó 0 % thắng với mọi kiểu người chơi (trước 65 % với người nhanh nhất). EditMode 74/75, 4/4 kịch bản multiplayer. Build `Win7`, `Runebound-Day3-HpBoost.apk` (SHA-256 `c9a3b6159f4dfdcc…`), chưa cài lên điện thoại.
 - Dọn bản build (10/12): `builds/Android/Runebound-Latest.apk`, `builds/Windows/Runebound-Latest/` là bản duy nhất để chơi/demo; bản cũ chuyển vào `builds/_old/` (xem `builds/README.md`). Từ nay mỗi lần build mới thì bản trước vào `_old/`.
+
+## Ngày 4 — bắt đầu đêm 10–11/12/2026
+
+- Kế hoạch: `25_DAY4_PLAN.md`. Chuẩn so sánh là game của bạn người dùng (server cloud hiện 2 người chơi, vào phòng bằng mã, không cần chung Wi-Fi), nên server game trên cloud thành việc bắt buộc.
+- Nhánh `day4-release`, chưa commit. Backend có `/status`, `/api/status`, `GET /api/rooms/{mã}`, đọc cổng `PORT`; pytest 25/25. Có `render.yaml`, chưa deploy.
+- Unity có Tạo phòng / Vào bằng mã / Sao chép mã; EditMode 83/84 (fail cũ: shader Ngày 1). Bản Windows Latest mới, 4/4 kịch bản multiplayer đạt. Chưa build APK.
+- Chờ người dùng: chọn nơi deploy, tạo repo GitHub và tài khoản Render, nhập biến TiDB trên dashboard.

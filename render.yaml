@@ -1,0 +1,27 @@
+# Day 4: Render Blueprint for the Runebound game server (Docker + Cloud).
+# Runs the same image as docker-compose.cloud.yml; the database stays on TiDB Cloud.
+# The five MYSQL_* values (copy them from .env.mysql.local) are typed into the Render dashboard (sync: false) and never committed.
+# TLS to TiDB is verified against the system CA bundle, as in Day 3.
+services:
+  - type: web
+    name: runebound-server
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: RUNEB_MAX_ROOMS
+        value: "64"
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        sync: false
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_DATABASE
+        sync: false
