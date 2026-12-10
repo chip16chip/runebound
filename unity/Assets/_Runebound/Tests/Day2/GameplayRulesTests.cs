@@ -30,8 +30,8 @@ namespace Runebound.Tests
         [Test]
         public void DuelBotAndSummonDepthMatchTunedBalance()
         {
-            Assert.That(GameRules.BotDamageEasy, Is.EqualTo(26)); Assert.That(GameRules.BotIntervalEasy, Is.EqualTo(1.6f));
-            Assert.That(GameRules.BotDamageHard, Is.EqualTo(40)); Assert.That(GameRules.BotIntervalHard, Is.EqualTo(0.85f));
+            Assert.That(GameRules.BotDamageEasy, Is.EqualTo(39)); Assert.That(GameRules.BotIntervalEasy, Is.EqualTo(1.6f));
+            Assert.That(GameRules.BotDamageHard, Is.EqualTo(60)); Assert.That(GameRules.BotIntervalHard, Is.EqualTo(0.85f));
             Assert.That(GameRules.MaxSummonYFor(0), Is.EqualTo(0.45f));
             Assert.That(GameRules.MaxSummonYFor(9), Is.EqualTo(0.225f).Within(1e-5f), "big monsters start further from the gate");
         }
@@ -51,9 +51,9 @@ namespace Runebound.Tests
         public void WaveScalingMatchesTunedBalance()
         {
             var mod = GameRules.Mod(false, Difficulty.Hard);
-            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55f).Within(1e-4), "no per-wave HP growth");
+            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55f).Within(1e-4), "no per-wave HP growth, no duel HP boost in waves");
             Assert.That(GameRules.MonsterSpeed(3, 5, false, mod), Is.EqualTo(37 * 0.8f / 720f).Within(1e-6), "no per-wave speed growth");
-            Assert.That(GameRules.MonsterHp(3, 5, true, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(55).Within(1e-4));
+            Assert.That(GameRules.MonsterHp(3, 5, true, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(55 * 1.5f).Within(1e-4));
             Assert.That(GameRules.SpawnCount(1), Is.EqualTo(3)); Assert.That(GameRules.SpawnCount(10), Is.EqualTo(12));
             Assert.That(GameRules.SpawnGap(10, mod), Is.EqualTo(0.9f * 0.9f).Within(1e-5));
             Assert.That(GameRules.SpawnCount(10, mod), Is.EqualTo(14)); Assert.That(GameRules.SpawnCount(1, mod), Is.EqualTo(4));

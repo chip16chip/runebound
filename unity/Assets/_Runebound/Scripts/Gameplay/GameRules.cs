@@ -113,7 +113,8 @@ namespace Runebound.Gameplay
 
         /// <summary>Duel bot: one shot every interval at the monster closest to its gate.</summary>
         public const float BotIntervalEasy = 1.6f, BotIntervalHard = 0.85f;
-        public const int BotDamageEasy = 26, BotDamageHard = 40;
+        /// <summary>×1.5 on 10/12/2026 with MonsterHpBoost, so the offline duel against the bot keeps its 08/12 balance.</summary>
+        public const int BotDamageEasy = 39, BotDamageHard = 60;
 
         /// <summary>Hard modifiers (tuned 08/12/2026): HP, speed, spawn gap and monster count multipliers.</summary>
         public const float HardHp = 1.0f, HardSpeed = 0.8f, HardGap = 0.9f, HardCount = 1.2f;
@@ -166,7 +167,13 @@ namespace Runebound.Gameplay
         /// <summary>Tuned 08/12/2026: tiers climb 0.4 per wave (reference 0.96), so wave 10 spawns tiers 3–5.</summary>
         public static int SpawnTier(int wave, double random01) => Math.Min(9, (int)Math.Floor((wave - 1) * 0.4 + random01 * 2));
         /// <summary>Tuned 08/12/2026: no per-wave HP growth (reference +9 %/wave); waves get harder through tier and count.</summary>
-        public static float MonsterHp(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].Hp * mod.Hp;
+        /// <summary>
+        /// 10/12/2026: in 1v1 duels (online and offline vs the bot) monsters have 1.5x HP, because a human defender spamming
+        /// shots cleared them too easily. Bot damage is scaled by the same factor. Wave defence keeps its 08/12 HP: with the
+        /// boost there, balance_sim gave Hard 0 % wins for every player profile (was 65 % for the fastest).
+        /// </summary>
+        public const float MonsterHpBoost = 1.5f;
+        public static float MonsterHp(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].Hp * mod.Hp * (duel ? MonsterHpBoost : 1f);
         /// <summary>Speed in field heights per second. Tuned 08/12/2026: no per-wave growth (reference +5.5 %/wave).</summary>
         public static float MonsterSpeed(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].SpeedPx * mod.Speed / ReferenceHeight;
         public static float GateDamage(bool duel, int tier) => duel ? 8 + tier * 2 : 12;
