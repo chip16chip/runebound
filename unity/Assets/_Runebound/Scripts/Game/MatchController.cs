@@ -58,7 +58,7 @@ namespace Runebound.Game
         MultiplayerLink link;
         float stateClock, matchSeconds;
         InputField serverInput, roomInput;
-        Text waitingText, runsText;
+        Text waitingText, waitingButtonLabel, runsText;
         GameObject waitingPanel, runsPanel, onlineFields, difficultyRow;
         static bool Development => Application.isEditor || Debug.isDebugBuild;
         int screenWidth, screenHeight;
@@ -78,6 +78,7 @@ namespace Runebound.Game
             pick = GameRules.Picks[0];
             RefreshChoices();
             ShowMenu(true);
+            StartCoroutine(RunReporter.FlushPending()); // matches that could not be saved last time
             StartMatchProbeIfRequested();
         }
 
@@ -163,7 +164,8 @@ namespace Runebound.Game
             link = new MultiplayerLink();
             var current = link;
             link.Ready += () => { if (link != current) return; waiting = false; waitingPanel.SetActive(false); BeginSession(true); };
-            link.Full += () => { if (link == current) StopWaiting("Vai này trong phòng đã có người. Đổi vai hoặc mã phòng."); };
+            var roleName = config.Role == Role.Defender ? "Người chống quái" : "Người thả quái";
+            link.Full += () => { if (link == current) StopWaiting($"Phòng {room} đã có {roleName}. Chọn vai còn lại hoặc đổi mã phòng.", true); };
             link.OtherLeft += () => { if (link == current) OpponentLeft(); };
             link.Failed += reason => { if (link == current) OnlineStopped("Mất kết nối server (" + reason + ")."); };
             link.SpawnReceived += (tier, x, y) => { if (session != null && session.Config.Remote) session.RemoteSpawn(tier, x, y); };
@@ -171,6 +173,7 @@ namespace Runebound.Game
             link.ShotReceived += (shape, color, x, y) => session?.RemoteShot(shape, x, y, color == RecognizedColor);
             link.EndReceived += win => { if (session != null && session.Config.Mirror) session.RemoteEnd(win); };
             waiting = true;
+            waitingButtonLabel.text = "Hủy";
             waitingText.text = $"Đang kết nối phòng {room}...";
             waitingPanel.SetActive(true);
             try
@@ -180,14 +183,16 @@ namespace Runebound.Game
             }
             catch (Exception error)
             {
-                if (link == current) StopWaiting("Không kết nối được: " + error.Message);
+                if (link == current) StopWaiting("Không kết nối được: " + error.Message, true);
             }
         }
 
-        void StopWaiting(string message)
+        /// <summary>Stop waiting for the opponent. With notice, the message stays in the waiting box until the player closes it.</summary>
+        void StopWaiting(string message, bool notice = false)
         {
             waiting = false;
-            waitingPanel.SetActive(false);
+            waitingPanel.SetActive(notice);
+            if (notice) { waitingText.text = message; waitingButtonLabel.text = "Đóng"; }
             SetMenuNote(message);
             _ = LeaveRoom();
         }
@@ -675,18 +680,21 @@ namespace Runebound.Game
             MakeButton(extras, "Trận gần đây", ShowRuns, 20);
 
             runsPanel = Panel(safeRoot, "Runs", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject;
-            runsPanel.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.12f, 0.98f);
+            runsPanel.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.12f, 1f); // opaque: the menu must not show through
             var runsColumn = Column(runsPanel.transform, 680);
             Header(runsColumn, "20 trận gần đây (server)", 32, Gold);
             runsText = Header(runsColumn, "", 17, new Color(0.85f, 0.9f, 0.97f));
-            MakeButton(Row(runsColumn), "Quay lại", () => runsPanel.SetActive(false), 20);
+            var runsBack = Row(runsColumn);
+            runsBack.GetComponent<LayoutElement>().flexibleHeight = 0; // keep the button at row height when the list is short
+            MakeButton(runsBack, "Quay lại", () => runsPanel.SetActive(false), 20);
             runsPanel.SetActive(false);
 
             waitingPanel = Panel(safeRoot, "Waiting", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300, -130), new Vector2(300, 130)).gameObject;
             waitingPanel.GetComponent<Image>().color = new Color(0.06f, 0.1f, 0.2f, 0.98f);
             var waitColumn = Column(waitingPanel.transform, 560);
             waitingText = Header(waitColumn, "", 22, new Color(0.85f, 0.9f, 0.97f));
-            MakeButton(Row(waitColumn), "Hủy", CancelWaiting, 20);
+            var waitingButton = MakeButton(Row(waitColumn), "Hủy", () => { if (waiting) CancelWaiting(); else waitingPanel.SetActive(false); }, 20);
+            waitingButtonLabel = waitingButton.GetComponentInChildren<Text>();
             waitingPanel.SetActive(false);
 
             leavePanel = Panel(safeRoot, "Leave", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-330, -150), new Vector2(330, 150)).gameObject;

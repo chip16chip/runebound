@@ -83,29 +83,29 @@ Còn lại: điện thoại–PC qua USB, ảnh SQL Editor TiDB, người thật
 
 ### D. Lưu kết quả trận
 
-- [ ] Hết trận thì `POST /api/runs` một lần theo UUID trận:
+- [x] Hết trận thì `POST /api/runs` một lần theo UUID trận: (mất mạng: giữ trận trên máy, gửi lại khi mở game; `test_day3_save.py` đạt 10/12)
   - Offline: máy người chơi gửi.
   - Multiplayer: bên chống gửi.
   - Mất mạng thì thử lại, không tạo bản ghi trùng.
-- [ ] Menu có mục **Trận gần đây** đọc `GET /api/runs` (20 trận).
+- [x] Menu có mục **Trận gần đây** đọc `GET /api/runs` (20 trận).
 
 ### E. Thử thật
 
 - [x] Hai bản Windows cùng một PC: đủ một trận multiplayer 120 giây, mỗi bên một lần thắng. (tự chơi `-rb-match`, 10/12)
 - [x] Điện thoại (bên chống, AR) với PC (bên thả quái) qua USB, rồi đổi vai. (USB1, USB2, 10/12)
-- [x] Rời phòng giữa trận ở cả hai phía: không còn `ObjectDisposedException`. (Windows và điện thoại, 10/12; nút Home giữa trận chưa thử trên máy thật)
-- [ ] Kết quả trận multiplayer xuất hiện ở `GET /api/runs` và trên TiDB Cloud (SQL Editor) đúng một bản ghi mỗi trận. (`GET` qua TiDB đạt 10/12; còn ảnh SQL Editor)
-- [ ] (Nếu bạn duyệt) cùng Wi-Fi.
+- [x] Rời phòng giữa trận ở cả hai phía: không còn `ObjectDisposedException`. (Windows và điện thoại, 10/12; nút Home giữa trận trên điện thoại: phòng H1 đạt)
+- [x] Kết quả trận multiplayer xuất hiện ở `GET /api/runs` và trên TiDB Cloud (SQL Editor) đúng một bản ghi mỗi trận. (ảnh `evidence/local/cloud/day3-sqleditor.png`, 10/12: 7 dòng đầu khớp API theo id)
+- [ ] (Nếu bạn duyệt) cùng Wi-Fi. Chưa duyệt, không làm ở Ngày 3.
 
 ### F. Việc mang từ Ngày 2 (làm nếu còn thời gian)
 
-- [ ] Chơi liên tục ≥ 10 phút trên điện thoại (có thể gộp vào bài thử multiplayer).
-- [ ] Tia chớp nhận diện yếu: lấy ảnh 28×28 thật của Tia chớp trên điện thoại, so với dữ liệu train để tìm nguyên nhân. Chưa train lại khi chưa có số liệu.
+- [ ] Chơi liên tục ≥ 10 phút trên điện thoại (có thể gộp vào bài thử multiplayer). Chuyển sang Ngày 4.
+- [ ] Tia chớp nhận diện yếu: lấy ảnh 28×28 thật của Tia chớp trên điện thoại, so với dữ liệu train để tìm nguyên nhân. Chưa train lại khi chưa có số liệu. Chuyển sang Ngày 4.
 
 ### G. Đóng Ngày 3
 
 - [x] Ghi kết quả vào `24_DAY3_MULTIPLAYER.md`, cập nhật `checklist.md`, `PROGRESS.md`.
-- [ ] Commit trên `day3-multiplayer` (chỉ khi bạn đồng ý).
+- [x] Commit trên `day3-multiplayer` (bạn đồng ý 10/12): `8eea7f1` và commit đóng ngày.
 
 ## Thứ tự đề xuất
 

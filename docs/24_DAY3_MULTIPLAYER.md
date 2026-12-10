@@ -47,6 +47,15 @@ Theo yêu cầu của bạn, đổi luật: rời trận thì bị xử thua, đ
 - Server (`backend/Dockerfile`): ping WebSocket mỗi 5 s, hết hạn sau 5 s, để phát hiện máy rút cáp hoặc app bị tắt đột ngột trong khoảng 10 s.
 - Chế độ tự chơi rời trận qua đúng hàm của nút Rời trận; `tools/test_day3_match.py` giờ đòi bên ở lại thắng và đúng 1 bản ghi.
 
+## Hoàn thiện sau commit `8eea7f1`
+
+- **Báo phòng đầy rõ hơn.** Hai máy chọn cùng vai thì máy vào sau thấy hộp thoại giữa màn hình ("Phòng F1 đã có Người chống quái. Chọn vai còn lại hoặc đổi mã phòng.", nút Đóng) thay cho dòng ghi chú cuối menu. Lỗi không kết nối được server cũng hiện như vậy.
+- **Lưu trận khi mất mạng.** `RunReporter` thử 3 lần; vẫn lỗi thì giữ trận trong `PlayerPrefs` (tối đa 20), gửi lại khi mở game và sau mỗi lần lưu thành công. Cùng UUID nên không trùng. `tools/test_day3_save.py` (bản Windows thật, chế độ `-rb-save-probe`): tắt backend, kết thúc một trận offline thì trận được giữ lại và màn kết thúc báo "Chưa lưu được"; bật backend, mở lại game thì trận được gửi, server có đúng 1 bản ghi `offline`; 0 exception. Bằng chứng `day3-save-20261210T143305Z/`.
+- **Nút Home giữa trận (điện thoại thật).** Phòng `H1`: điện thoại chống (AR), PC thả. Bấm Home ở giây 22: điện thoại ghi `match_forfeit reason=app_paused`, PC nhận `other_left`, thắng và tự lưu (`code=201`). Server có 1 bản ghi `H1 att`. Đây cũng là lần đầu trường hợp bên thả ở lại tự lưu được thử trên máy thật. Log `day3-phone-usb-home-*`.
+- **Ảnh SQL Editor TiDB.** `evidence/local/cloud/day3-sqleditor.png`: `SELECT ... FROM runebound.matches ORDER BY created_at DESC LIMIT 20`. 7 dòng thấy trong ảnh (2 offline, `ATTLE/DEFLE/DEFWI/ATTWI141823`, `F2`) khớp `GET /api/runs` đúng id, phòng, bên thắng, điểm, cổng. Bảng trên TiDB tên `matches`, API là `/api/runs`.
+- **Trận gần đây.** Ảnh `day3-save-20261210T143305Z/recent-matches.png`: 20 trận đọc từ TiDB qua `GET /api/runs`. Sửa nút Quay lại bị kéo giãn khi danh sách ngắn, nền panel đục hẳn.
+- Hồi quy: 4/4 kịch bản multiplayer (`day3-match-20261210T141823Z`), EditMode 74/75. Build `Runebound-Day3-Win6`.
+
 ## Việc khác trong ngày
 
 - Gộp đoạn thả quái thành `MatchController.SummonField`, dùng chung cho thao tác chạm và chế độ tự chơi.
@@ -55,9 +64,8 @@ Theo yêu cầu của bạn, đổi luật: rời trận thì bị xử thua, đ
 ## Chưa làm / giới hạn
 
 - Hai bản Windows mới được thử bằng chế độ tự chơi, chưa có người bấm thật trên menu. Màn chờ, báo phòng đầy, Trận gần đây chưa được xem bằng mắt.
-- Nút Home giữa trận (`OnApplicationPause`) và rút cáp giữa trận chưa thử trên điện thoại; F1/F2 đều rời bằng nút. Trường hợp bên thả ở lại và tự lưu mới được thử bằng chế độ tự chơi (`DEFLE135942`).
+- Rút cáp hoặc tắt hẳn app giữa trận chưa thử trên điện thoại (server ping 5 s sẽ báo đối thủ rời sau khoảng 10 s).
 - Chưa đo FPS trên điện thoại khi gửi `state` 10 Hz. Điện thoại báo `low_memory` thường xuyên nhưng không bị đóng app.
-- Khi hai máy chọn cùng vai, báo phòng đầy chỉ hiện ở dòng ghi chú cuối menu, dễ bị bỏ qua: log điện thoại có khoảng 10 lần vào phòng liên tiếp trong 3 s.
-- Chưa thử lưu trận khi mất mạng. Lưu trận offline chỉ thử lại 3 lần, không giữ lại trên máy.
+- Hộp thoại báo phòng đầy mới mới được kiểm tra qua code và log, chưa chụp màn hình.
 - Chưa chụp ảnh SQL Editor TiDB cho các trận hôm nay. Bản ghi được đọc lại qua `GET /api/runs` từ container nối TiDB: `DEFWI131308` (def), `ATTWI131308` (att).
 - Các việc mang từ Ngày 2 (phiên ≥ 10 phút, Tia chớp) cần điện thoại.

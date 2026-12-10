@@ -33,6 +33,7 @@ namespace Runebound.Game
 
         void StartMatchProbeIfRequested()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-rb-save-probe") >= 0) { StartCoroutine(SaveProbe()); return; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-rb-match") < 0) return;
             StartCoroutine(MatchProbe());
         }
@@ -142,6 +143,70 @@ namespace Runebound.Game
             var stillOpen = LeaveRoom();
             while (!stillOpen.IsCompleted) yield return null;
             yield return new WaitForSecondsRealtime(1f);
+
+            lock (probeLog) report["log"] = new JArray(probeLog.ToArray());
+            report["exceptions"] = probeExceptions;
+            report["finished_utc"] = DateTime.UtcNow.ToString("O");
+            if (!string.IsNullOrEmpty(evidence))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(evidence)));
+                File.WriteAllText(evidence, report.ToString(Formatting.Indented));
+            }
+            Application.logMessageReceivedThreaded -= ProbeLogReceived;
+            Application.Quit(0);
+        }
+
+        bool ProbeLogHas(string text) { lock (probeLog) return probeLog.Any(x => x.Contains(text)); }
+
+        /// <summary>
+        /// Day 3 save probe (-rb-save-probe): checks the start-up flush of matches saved locally, optionally finishes one
+        /// offline match through the real end-of-match path (-rb-offline-match), and optionally opens Recent matches and
+        /// takes a screenshot (-rb-screenshot file.png). Run with the backend stopped to test saving while offline.
+        /// </summary>
+        IEnumerator SaveProbe()
+        {
+            Application.logMessageReceivedThreaded += ProbeLogReceived;
+            var args = Environment.GetCommandLineArgs();
+            var evidence = ProbeArgument("-rb-evidence");
+            var screenshot = ProbeArgument("-rb-screenshot");
+            var report = new JObject { ["probe"] = "save", ["started_utc"] = DateTime.UtcNow.ToString("O") };
+            yield return null;
+            yield return null;
+            online = false; config.Role = Role.Defender; config.Difficulty = Difficulty.Easy;
+            serverInput.text = ProbeArgument("-rb-endpoint", "ws://127.0.0.1:8000");
+            RefreshChoices();
+            var pendingAtStart = RunReporter.PendingCount;
+            report["pending_at_start"] = pendingAtStart;
+            var wait = Time.realtimeSinceStartup;
+            while (pendingAtStart > 0 && !ProbeLogHas("run_flush_done") && Time.realtimeSinceStartup - wait < 15) yield return null;
+            report["pending_after_flush"] = RunReporter.PendingCount;
+
+            if (Array.IndexOf(args, "-rb-offline-match") >= 0)
+            {
+                StartMatch();
+                yield return null;
+                session.Finish(true);
+                wait = Time.realtimeSinceStartup;
+                while (!ProbeLogHas("run_queued") && !ProbeLogHas("code=201") && !ProbeLogHas("code=200") && Time.realtimeSinceStartup - wait < 45) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                report["end_text"] = endBody.text;
+            }
+            report["pending_at_end"] = RunReporter.PendingCount;
+
+            if (!string.IsNullOrEmpty(screenshot))
+            {
+                endPanel.SetActive(false);
+                inMatch = false;
+                ShowMenu(true);
+                ShowRuns();
+                wait = Time.realtimeSinceStartup;
+                while (!ProbeLogHas("runs_loaded") && runsText.text == "Đang tải..." && Time.realtimeSinceStartup - wait < 15) yield return null;
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.GetFullPath(screenshot));
+                yield return new WaitForSecondsRealtime(1.5f);
+                report["runs_text"] = runsText.text;
+            }
 
             lock (probeLog) report["log"] = new JArray(probeLog.ToArray());
             report["exceptions"] = probeExceptions;
