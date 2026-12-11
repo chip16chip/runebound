@@ -25,6 +25,13 @@ namespace Runebound.Game
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         Transform root;
         float clock;
+        ArenaDecor decor;
+
+        void Start()
+        {
+            // Campus dressing (buildings, courtyard, stage gate). Display only, built once under the arena.
+            if (arena != null && baseMaterial != null) decor = new ArenaDecor(arena, baseMaterial, this);
+        }
 
         sealed class MonsterVisual { public Transform Body, Bar, BarFill; }
         sealed class ShotVisual { public Transform Root; public Vector3 Position; }
@@ -61,16 +68,19 @@ namespace Runebound.Game
             EnsureRoot();
             clock += dt;
             var alive = new HashSet<Monster>(session.Monsters);
+            var defeated = 0;
             foreach (var pair in new List<KeyValuePair<Monster, MonsterVisual>>(monsters))
                 if (!alive.Contains(pair.Key))
                 {
+                    if (pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY) defeated++; // beaten before reaching the gate
                     Burst(pair.Value.Body.localPosition, pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY ? GameRules.Monsters[pair.Key.Tier].Color : "#ff8d9a");
                     Destroy(pair.Value.Body.gameObject);
                     monsters.Remove(pair.Key);
                 }
+            var spawned = false;
             foreach (var m in session.Monsters)
             {
-                if (!monsters.TryGetValue(m, out var visual)) monsters[m] = visual = CreateMonster(m);
+                if (!monsters.TryGetValue(m, out var visual)) { monsters[m] = visual = CreateMonster(m); spawned = true; }
                 var radius = Radius(m);
                 visual.Body.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
                 var fraction = Mathf.Clamp01(m.Hp / m.MaxHp);
@@ -89,6 +99,8 @@ namespace Runebound.Game
                 visual.Root.localPosition = visual.Position;
                 visual.Root.localScale = Vector3.one * (0.09f * (0.7f + p.Progress * 0.45f));
             }
+
+            decor?.Tick(dt, Mathf.Clamp01(session.Hp / 100f), spawned, defeated, viewCamera);
 
             for (var i = sparks.Count - 1; i >= 0; i--)
             {
@@ -192,6 +204,7 @@ namespace Runebound.Game
         void OnDestroy()
         {
             foreach (var material in materials.Values) Destroy(material);
+            decor?.Destroy();
         }
     }
 }
