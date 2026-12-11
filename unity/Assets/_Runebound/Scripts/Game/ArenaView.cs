@@ -117,7 +117,11 @@ namespace Runebound.Game
             var bar = new GameObject("HP").transform;
             bar.SetParent(body, false);
             bar.localPosition = new Vector3(0, 0.85f, 0);
-            bar.localScale = new Vector3(1.2f, 0.12f, 1);
+            bar.localScale = new Vector3(m.Boss ? 1.6f : 1.2f, m.Boss ? 0.16f : 0.12f, 1); // display only: bosses get a wider bar
+            var frame = Primitive(PrimitiveType.Quad, m.Boss ? "#ffd68a" : "#68e1db"); // thin border behind the bar
+            frame.SetParent(bar, false);
+            frame.localPosition = new Vector3(0, 0, 0.005f);
+            frame.localScale = new Vector3(1.08f, 1.35f, 1);
             var back = Primitive(PrimitiveType.Quad, "#122039");
             back.SetParent(bar, false);
             var fill = new GameObject("Fill").transform;
@@ -139,9 +143,9 @@ namespace Runebound.Game
                 line.transform.SetParent(shotRoot, false);
                 line.useWorldSpace = false;
                 line.sharedMaterial = material;
-                line.widthMultiplier = 0.004f;
-                line.numCapVertices = 2;
-                line.numCornerVertices = 2;
+                line.widthMultiplier = 0.007f; // thicker so the spell reads on a phone, especially in AR
+                line.numCapVertices = 4;
+                line.numCornerVertices = 3;
                 line.positionCount = stroke.Length;
                 for (var i = 0; i < stroke.Length; i++) line.SetPosition(i, new Vector3(stroke[i].X, -stroke[i].Y, 0));
             }

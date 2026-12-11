@@ -69,9 +69,12 @@ namespace Runebound.Game
         int screenWidth, screenHeight;
         Rect safeArea;
 
-        static readonly Color PanelColor = new Color(0.04f, 0.07f, 0.14f, 0.9f);
-        static readonly Color ButtonColor = new Color(0.11f, 0.17f, 0.3f, 1f);
-        static readonly Color ActiveColor = new Color(0.14f, 0.45f, 0.5f, 1f);
+        // Palette from the HTML prototype: night blue #080e1d, rune teal #68e1db, gold #ffd68a.
+        static readonly Color PanelColor = new Color(0.03f, 0.055f, 0.115f, 0.88f);
+        static readonly Color ButtonColor = new Color(0.1f, 0.16f, 0.3f, 1f);
+        static readonly Color ActiveColor = new Color(0.12f, 0.52f, 0.55f, 1f);
+        static readonly Color Rune = new Color(0.41f, 0.88f, 0.86f);
+        static readonly Color Edge = new Color(0.41f, 0.88f, 0.86f, 0.28f);
         static readonly Color Gold = new Color(1f, 0.84f, 0.54f);
         static readonly Color Teal = new Color(0.49f, 0.9f, 0.84f);
 
@@ -567,6 +570,8 @@ namespace Runebound.Game
                 ? (session.Config.Remote ? $"Online {link?.Room}   " : "") + $"Còn {Mathf.CeilToInt(session.TimeLeft)}s   Điểm {session.Score}   Quái {session.Monsters.Count}   Cổng {hp}"
                 : $"Màn {session.Wave}/10   Điểm {session.Score}   Quái còn {session.Remaining}   Cổng {hp}";
             hpFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(session.Hp / 100f), 1);
+            // Gate HP bar colour only: green when safe, orange, then red below 30%.
+            hpFill.color = session.Hp > 60 ? new Color(0.45f, 0.88f, 0.66f) : session.Hp > 30 ? new Color(1f, 0.7f, 0.38f) : new Color(1f, 0.38f, 0.42f);
             energy.text = $"Năng lượng {Mathf.FloorToInt(session.Energy)}/10";
             if (placement != null && !placement.IsPlaced && !menuOpen && !session.Ended) SetLog("Đặt sân trước: quét mặt phẳng rồi chạm để đặt, hoặc chọn Sân 3D.");
         }
@@ -600,8 +605,12 @@ namespace Runebound.Game
             strokeGo.transform.SetParent(canvas.transform, false);
             Stretch(strokeGo.GetComponent<RectTransform>());
             strokeGraphic = strokeGo.GetComponent<StrokeGraphic>();
-            strokeGraphic.color = new Color(0.49f, 0.93f, 0.94f);
+            strokeGraphic.color = Rune;
+            strokeGraphic.thickness = 9f; // display only: the AI reads the raw points in `drawing`
             strokeGraphic.raycastTarget = false;
+            var glow = strokeGo.AddComponent<Outline>(); // soft halo around the drawn rune
+            glow.effectColor = new Color(Rune.r, Rune.g, Rune.b, 0.3f);
+            glow.effectDistance = new Vector2(3, -3);
 
             safeRoot = new GameObject("Safe Area", typeof(RectTransform)).GetComponent<RectTransform>();
             safeRoot.SetParent(canvas.transform, false);
@@ -610,6 +619,10 @@ namespace Runebound.Game
             // Top HUD
             var top = Panel(safeRoot, "Top HUD", new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -176), new Vector2(-8, -8));
             stats = Label(top, "Stats", "RUNEBOUND", 24, TextAnchor.MiddleLeft, Gold);
+            stats.fontStyle = FontStyle.Bold;
+            var statsGlow = stats.gameObject.AddComponent<Outline>();
+            statsGlow.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.22f);
+            statsGlow.effectDistance = new Vector2(2, -2);
             Place(stats.rectTransform, 0, 1, -8, -44, 12, -12);
             var hpBack = Panel(top, "HP", new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -58), new Vector2(-12, -48));
             hpBack.GetComponent<Image>().color = new Color(0.23f, 0.18f, 0.28f);
@@ -837,6 +850,9 @@ namespace Runebound.Game
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = offsetMin; rect.offsetMax = offsetMax;
             go.GetComponent<Image>().color = PanelColor;
+            var edge = go.AddComponent<Outline>(); // thin rune-coloured border; raycasting is unchanged
+            edge.effectColor = Edge;
+            edge.effectDistance = new Vector2(1.5f, -1.5f);
             return rect;
         }
 
@@ -859,7 +875,11 @@ namespace Runebound.Game
             go.GetComponent<LayoutElement>().preferredHeight = 58;
             var button = go.GetComponent<Button>();
             button.onClick.AddListener(() => action());
+            var border = go.AddComponent<Outline>();
+            border.effectColor = new Color(Rune.r, Rune.g, Rune.b, 0.35f);
+            border.effectDistance = new Vector2(1.5f, -1.5f);
             var text = Label(go.transform, "Label", label, size, TextAnchor.MiddleCenter, Color.white);
+            text.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
             Stretch(text.rectTransform);
             text.rectTransform.offsetMin = new Vector2(4, 2); text.rectTransform.offsetMax = new Vector2(-4, -2);
             return button;
