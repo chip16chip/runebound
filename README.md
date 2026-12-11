@@ -1,55 +1,161 @@
-> **Ghi chú phạm vi mới (06/12/2026):** Tài liệu M0 được giữ làm lịch sử. Nội dung về k-NN, không có multiplayer, bộ HTML cũ và kế hoạch ba tuần đã được thay thế bởi prompt mới: multiplayer, CNN Quick, Draw! chạy trong Unity, kế hoạch bốn ngày. Chuẩn đối chiếu là `reference/`; xem [khảo sát mới](docs/08_PROJECT_SURVEY.md).
-
 # RUNEBOUND — AI Sketch Defense
 
-Đồ án Unity Windows/Android: vẽ phép thuật, bảo vệ cổng qua 10 màn, nhận diện nét vẽ bằng ML, AR Foundation và lưu dữ liệu Cloud qua FastAPI/Docker/MySQL.
+Game thủ thành cho Android và Windows làm bằng Unity. Người chơi vẽ hình lên màn hình để bắn phép, mạng CNN chạy ngay trong game nhận ra hình vẽ và cộng sức mạnh. Hai người chơi online với nhau qua server trên cloud: một người vẽ phép giữ cổng, người kia thả quái.
 
-**Trạng thái ngày 06/11/2026: đang ở M0, chưa nghiệm thu môi trường. Chưa triển khai M1.**
+| Tiêu chí | Trong dự án |
+|---|---|
+| Unity 2D và 3D | Canvas vẽ nét, HUD và menu (2D); sân, cổng, quái, đạn phép (3D); sân 3D dự phòng khi không có AR |
+| AR và deep learning | AR Foundation + ARCore đặt sân lên mặt bàn; CNN train bằng PyTorch trên Quick, Draw!, chạy trong Unity bằng ONNX |
+| Mobile | APK Android ARM64, đã chơi thật trên POCO X4 GT (Android 13) qua 4G |
+| Cloud | Server game trên Render (WSS), kết quả trận lưu ở TiDB Cloud qua TLS, trang trạng thái `/status` |
+| Docker | Server đóng gói Docker; chạy local bằng `docker compose`, Render build từ cùng Dockerfile |
 
-## Đọc theo thứ tự
-
-1. [Kết quả kiểm tra máy](docs/00_ENVIRONMENT.md).
-2. [Phân tích HTML mẫu](docs/01_PROTOTYPE_REVIEW.md).
-3. [Kiến trúc đề xuất](docs/02_ARCHITECTURE.md).
-4. [Cài đặt và kiểm tra trên Windows](docs/03_WINDOWS_SETUP.md).
-5. [So sánh Cloud và quy trình dự kiến M4](docs/04_CLOUD_OPTIONS.md).
-6. [Checklist, test case và báo cáo M0](docs/05_M0_ACCEPTANCE.md).
-7. [Kế hoạch ba tuần](docs/06_ROADMAP.md).
-8. [Kết nối MySQL Server đang có trên máy](docs/07_MYSQL_SETUP.md).
-
-## Cấu trúc
+## Kiến trúc
 
 ```text
-unity/                    Dự án Unity URP đã có, Editor 6000.6.3f1
-  runebound_demo_with_menu.html  Prototype gốc được giữ nguyên
-backend/                   Chỗ dành cho FastAPI ở milestone sau
-ml/                        Chỗ dành cho dataset, training, evaluation ở M3
-requirements/              Dependency Python cho môi trường phát triển, đã khóa phiên bản
-tools/                     Kiểm tra môi trường M0
-docs/                      Phân tích, kiến trúc, hướng dẫn và nghiệm thu
-evidence/local/            Kết quả kiểm tra trên máy, được Git bỏ qua
-.venv/                     Python 3.13.7, được Git bỏ qua
+Điện thoại Android (AR + CNN)  ─┐
+                                ├─ wss:// ─▶  Server game (FastAPI, Docker)  ─ TLS ─▶  TiDB Cloud
+PC Windows (3D + CNN)          ─┘             trên Render                              (bảng runebound.matches)
+
+PyTorch train CNN (Quick, Draw!) ─▶ runes.onnx ─▶ chạy trong Unity trên cả hai máy (không cần mạng)
 ```
 
-M0 tạo tài liệu và công cụ kiểm tra. `backend/` và `ml/` hiện chỉ có mô tả phạm vi; chưa có API, mô hình hay game mới để chạy.
+- **Bên chống quái** giữ trạng thái trận, tính sát thương và gửi trạng thái sân 10 lần mỗi giây. **Bên thả quái** chỉ hiển thị.
+- **Server** ghép phòng bằng mã 5 ký tự, chuyển tin nhắn giữa hai bên và chặn gian lận phía bên thả quái (năng lượng, vai, vị trí thả, tần suất tin nhắn).
+- **Hết trận**, game gửi kết quả một lần kèm UUID. Gửi lại cùng UUID không tạo bản ghi trùng. Khi mất mạng, kết quả được giữ trên máy và gửi lại sau.
 
-## Chạy kiểm tra M0
+## Cấu trúc thư mục
 
-Mở PowerShell tại thư mục chứa README này:
+```text
+unity/                  Dự án Unity 6000.6.3f1 (URP), scene chính Assets/_Runebound/Scenes/Day2Game.unity
+  Assets/_Runebound/
+    Scripts/Game/       Luật trận, vẽ nét, nhận diện rune, sân và quái
+    Scripts/Net/        Kết nối phòng qua WebSocket
+    Scripts/AR/         Đặt sân bằng AR Foundation
+    Models/runes.onnx   Model CNN dùng trong game
+backend/                Server FastAPI, Dockerfile và test
+ml/train_runes.py       Script train CNN và xuất ONNX
+docker-compose.yml      Backend + MySQL local (dùng cho test)
+docker-compose.cloud.yml  Backend local nối tới TiDB Cloud
+render.yaml             Cấu hình deploy lên Render
+requirements/           Danh sách thư viện Python đã khóa phiên bản
+tools/                  Script kiểm tra: test backend, đấu tự động, kiểm tra APK
+docs/                   Kế hoạch, báo cáo nghiệm thu từng ngày, kịch bản demo
+reference/              Bản mẫu gốc của đề bài (chỉ đọc)
+```
+
+`builds/`, `ml/artifacts/`, `evidence/local/` và mọi file `.env.*.local` đều được Git bỏ qua.
+
+## Chơi thử
+
+Server cloud: https://runebound-server.onrender.com/status
+
+Gói Free của Render ngủ sau 15 phút không dùng. Mở trang trên trước và chờ khoảng 1 phút, đến khi thấy "0 người chơi đang online".
+
+1. **Android:** cài `builds/Android/Runebound-Latest.apk` (cho phép quyền camera để dùng AR). Không cấp quyền camera hoặc máy không hỗ trợ ARCore thì game tự dùng sân 3D.
+2. **Windows:** chạy `builds/Windows/Runebound-Latest/Runebound.exe`.
+3. **Chơi online:** máy thứ nhất chọn Online 2 người → chọn vai → **Tạo phòng** và đọc mã 5 ký tự. Máy thứ hai nhập mã → **Vào bằng mã**.
+
+Cả hai bản build mặc định nối `wss://runebound-server.onrender.com/`. Ô Server trong menu Online nhận cả `ws://127.0.0.1:8000/` để thử với server local.
+
+Thư mục `builds/` không có trên Git. Khi clone mới, mở `unity/` bằng Unity Hub (Editor **6000.6.3f1**, có module Android Build Support) rồi build lại.
+
+## Chạy server bằng Docker
+
+Cần Docker Desktop. Mọi lệnh chạy bằng PowerShell tại thư mục gốc repo.
+
+### Cách 1: backend + MySQL local (không cần cloud)
+
+Tạo mật khẩu ngẫu nhiên và chứng chỉ TLS cho MySQL local. Script không ghi đè file đã có và không in giá trị bí mật:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Test-Environment.ps1
-& .\.venv\Scripts\python.exe -X utf8 -m pip --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements\setup.lock.txt
+.\.venv\Scripts\python.exe -X utf8 tools\Prepare-DockerLocal.py --generate
 ```
 
-`ExecutionPolicy Bypass` chỉ áp dụng cho tiến trình kiểm tra này. Script trả mã `1` khi còn thiếu điều kiện tự động kiểm tra được; mã `0` vẫn cần các thao tác xác nhận thủ công trong checklist M0.
+Chạy hai container:
 
-Docker smoke test chỉ chạy sau khi cài và mở Docker Desktop; xem hướng dẫn Windows. Chưa có `docker-compose.yml` của backend ở M0.
+```powershell
+docker compose --env-file .env.docker.local -p runebound-day1 up --build -d --wait --wait-timeout 180
+```
 
-## Quyết định môi trường hiện tại
+- MySQL 8.4 bắt buộc TLS và chỉ nằm trong mạng nội bộ của Compose, không mở cổng ra máy.
+- Backend nghe tại `http://127.0.0.1:8000`; kiểm tra bằng `http://127.0.0.1:8000/health` và `http://127.0.0.1:8000/status`.
 
-Giữ Unity **6000.6.3f1**, dùng project hiện có. Người dùng đã xác nhận Play/Stop không báo lỗi. Database local dùng **MySQL Server 8.0.43**, dịch vụ `MySQL80` cổng 3306; đã tạo schema `runebound_dev`, tài khoản ứng dụng riêng và xác minh đăng nhập/ghi đọc bảng tạm bằng Python thành công. Credential ứng dụng lưu local trong file được Git bỏ qua. Không cài PostgreSQL local. Xem `docs/M0_DECISIONS.json` và hướng dẫn MySQL.
+Dừng:
 
-## Điều kiện tiếp tục
+```powershell
+docker compose --env-file .env.docker.local -p runebound-day1 down
+```
 
-Hoàn tất checklist M0, xác nhận bản Unity dùng cho đồ án và gửi kết quả kiểm tra. Chỉ chuyển sang M1 sau khi người dùng xác nhận, đúng yêu cầu master prompt.
+### Cách 2: backend local nối TiDB Cloud
+
+Chép `.env.mysql.example` thành `.env.mysql.local` rồi điền host, user, mật khẩu TiDB Cloud. File này bị Git bỏ qua.
+
+```powershell
+docker compose -p runebound-cloud -f docker-compose.cloud.yml up -d --build
+```
+
+Chỉ chạy một trong hai cách tại một thời điểm vì cả hai dùng cổng 8000.
+
+### Deploy lên Render
+
+[render.yaml](render.yaml) build image từ [backend/Dockerfile](backend/Dockerfile), vùng Singapore, gói Free. Năm biến `MYSQL_*` được nhập trên dashboard Render (`sync: false`), không nằm trong code hay image. Render cấp HTTPS/WSS sẵn; container đọc cổng từ biến `PORT`.
+
+## API của server
+
+| Đường dẫn | Mô tả |
+|---|---|
+| `GET /health` | Kiểm tra server sống (dùng cho healthcheck Docker và Render) |
+| `GET /status` | Trang trạng thái: số người online, số trận đang đấu, mã phòng bị che một phần |
+| `GET /api/status` | Dữ liệu JSON của trang trạng thái |
+| `GET /api/rooms/{room_code}` | Kiểm tra phòng có tồn tại không |
+| `POST /api/runs` | Lưu kết quả trận (trả 201 khi tạo mới, 200 khi gửi lại cùng UUID) |
+| `GET /api/runs` | Danh sách trận gần đây |
+| `WS /ws/{room_code}` | Kênh WebSocket của một phòng |
+
+## Model nhận diện rune
+
+- **Dữ liệu:** 6 lớp Quick, Draw! (vòng tròn, ngôi sao, vương miện, rồng, tia chớp, kiếm), mỗi lớp 5.000 ảnh đầu tiên, giấy phép CC BY 4.0.
+- **Chia tập:** 80/10/10 phân tầng theo lớp, seed 42.
+- **Mạng:** CNN hai lớp tích chập, ảnh vào 28×28.
+- **Kết quả:** độ chính xác 92,57% trên 3.000 ảnh test. Bản ONNX khớp PyTorch trên 30 mẫu, sai lệch logits lớn nhất 1,91×10⁻⁶.
+- **Trong game:** hình đạt xác suất từ 70% trở lên thì được cộng thưởng; dưới 70% vẫn bắn được nhưng không có thưởng.
+
+Train lại (CPU, script tự tải đúng phần dữ liệu cần dùng):
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements\train.lock.txt
+.\.venv\Scripts\python.exe -X utf8 ml\train_runes.py --per-class 5000 --seed 42
+```
+
+Mỗi lần chạy tạo một thư mục mới trong `ml/artifacts/` gồm `runes.onnx`, `metrics.json`, `confusion_matrix.png` và danh sách ảnh đã dùng. Muốn đưa model mới vào game thì chép `runes.onnx` vào `unity/Assets/_Runebound/Models/`.
+
+## Kiểm thử
+
+| Bộ test | Lệnh | Kết quả gần nhất |
+|---|---|---|
+| Backend (pytest, không cần database thật) | `.\.venv\Scripts\python.exe tools\run_backend_tests.py` | 25/25 đạt |
+| Unity EditMode | Unity → Window → General → Test Runner → EditMode → Run All | 83/84 đạt; test còn lại là kiểm tra shader cũ, chỉ lỗi khi chạy không có màn hình |
+| Đấu tự động giữa hai bản Windows | `.\.venv\Scripts\python.exe tools\test_day3_match.py --player builds\Windows\Runebound-Latest\Runebound.exe` | 4/4 kịch bản đạt (thắng thủ, thắng công, mỗi bên rời trận) |
+
+Lệnh đấu tự động cần server đang chạy ở `127.0.0.1:8000` (Cách 1 hoặc Cách 2), hoặc truyền `--server wss://runebound-server.onrender.com`.
+
+## Tài liệu
+
+- [Kịch bản demo 10 phút](docs/27_DEMO_SCRIPT.md)
+- [Checklist nghiệm thu và bằng chứng](docs/checklist.md)
+- Báo cáo từng ngày: [Ngày 2 gameplay](docs/20_DAY2_GAMEPLAY.md), [Ngày 3 multiplayer](docs/24_DAY3_MULTIPLAYER.md), [Ngày 4 cloud](docs/25_DAY4_PLAN.md)
+- [Cloud TiDB](docs/19_DAY1_CLOUD_ACCEPTANCE.md), [MySQL local](docs/12_DAY1_MYSQL_LOCAL.md), [AR trên điện thoại](docs/15_DAY1_DEVICE_RETEST.md)
+- [Nhật ký tiến độ](docs/PROGRESS.md)
+
+Tài liệu `00`–`07` thuộc giai đoạn M0 và được giữ làm lịch sử. Một số nội dung trong đó (k-NN, không có multiplayer, kế hoạch ba tuần) đã được thay thế.
+
+## Giới hạn hiện tại
+
+- Các bản build vẫn là bản development, chưa ký release.
+- Render Free ngủ khi không dùng; lần đầu kết nối mất khoảng 1 phút.
+- Điện thoại báo thiếu RAM khi chạy AR lâu, nhưng app không bị đóng.
+- Lớp Tia chớp nhận kém nhất (87,2% trên tập test).
+- Nếu server sập giữa trận, trận dừng và không được tính.
