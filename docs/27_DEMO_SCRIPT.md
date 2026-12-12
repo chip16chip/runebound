@@ -147,7 +147,7 @@ Phiếu chấm yêu cầu **planning, testing, evidence of integration, document
 
 **Nói:**
 - **Planning:** "Dự án có kế hoạch từ đầu: `06_ROADMAP`, kế hoạch từng ngày `09_DAY1_PLAN`, `23_DAY3_PLAN`, `25_DAY4_PLAN`, và quyết định kiến trúc trong `02_ARCHITECTURE`."
-- **Testing:** "25 test backend bằng pytest đều đạt; 83/84 test EditMode của Unity đạt (test còn lại kiểm tra shader cũ, chỉ lỗi khi chạy không màn hình); 4 kịch bản đấu tự động giữa hai bản Windows qua server; script mô phỏng cân bằng game; kiểm tra APK trên điện thoại thật."
+- **Testing:** "27 test backend bằng pytest đều đạt; 86/87 test EditMode của Unity đạt (test còn lại kiểm tra shader cũ, chỉ lỗi khi chạy không màn hình); 4 kịch bản đấu tự động giữa hai bản Windows qua server; script mô phỏng cân bằng game; kiểm tra APK trên điện thoại thật."
 - **Evidence of integration:** "Checklist nghiệm thu ghi lại từng bằng chứng: log build, kết quả test, ảnh dashboard và SQL Editor, log chạy trên điện thoại."
 - **Documentation:** "README hướng dẫn cài, chạy Docker, API và train lại model; báo cáo nghiệm thu từng ngày trong `docs/`."
 - **Git:** "Code quản lý trên GitHub theo từng nhánh mỗi ngày, đã gộp vào `main`."

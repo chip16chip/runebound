@@ -136,8 +136,8 @@ Mỗi lần chạy tạo một thư mục mới trong `ml/artifacts/` gồm `run
 
 | Bộ test | Lệnh | Kết quả gần nhất |
 |---|---|---|
-| Backend (pytest, không cần database thật) | `.\.venv\Scripts\python.exe tools\run_backend_tests.py` | 25/25 đạt |
-| Unity EditMode | Unity → Window → General → Test Runner → EditMode → Run All | 83/84 đạt; test còn lại là kiểm tra shader cũ, chỉ lỗi khi chạy không có màn hình |
+| Backend (pytest, không cần database thật) | `.\.venv\Scripts\python.exe tools\run_backend_tests.py` | 27/27 đạt |
+| Unity EditMode | Unity → Window → General → Test Runner → EditMode → Run All | 86/87 đạt; test còn lại là kiểm tra shader cũ, chỉ lỗi khi chạy không có màn hình |
 | Đấu tự động giữa hai bản Windows | `.\.venv\Scripts\python.exe tools\test_day3_match.py --player builds\Windows\Runebound-Latest\Runebound.exe` | 4/4 kịch bản đạt (thắng thủ, thắng công, mỗi bên rời trận) |
 
 Lệnh đấu tự động cần server đang chạy ở `127.0.0.1:8000` (Cách 1 hoặc Cách 2), hoặc truyền `--server wss://runebound-server.onrender.com`.
