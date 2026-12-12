@@ -42,6 +42,7 @@ namespace Runebound.Game
         {
             public Transform Root, Body, Bar, BarFill;
             public MeshRenderer BodyRenderer; public Material[] Colors;
+            public Transform AuraOuter, AuraInner; // bosses only
             public float Yaw, Radius, LastHp, Flash, Kick;
         }
         readonly List<MonsterVisual> previews = new List<MonsterVisual>();
@@ -159,6 +160,14 @@ namespace Runebound.Game
             visual.Yaw = dt <= 0 ? targetYaw : Mathf.LerpAngle(visual.Yaw, targetYaw, Mathf.Min(1, dt * 6));
             var roll = Mathf.Sin(phase * 0.5f) * 9f;
             visual.Body.localRotation = Quaternion.Euler(0, visual.Yaw, roll);
+            if (visual.AuraOuter != null)
+            {
+                // Boss aura: two rings turning opposite ways under its feet, breathing slowly.
+                var breathe = 1 + 0.06f * Mathf.Sin(clock * 3);
+                visual.AuraOuter.localRotation = Quaternion.Euler(0, clock * 55, 0);
+                visual.AuraOuter.localScale = Vector3.one * radius * breathe;
+                visual.AuraInner.localRotation = Quaternion.Euler(0, -clock * 80, 0);
+            }
         }
 
         /// <summary>Yaw that turns the face (-z) along the walking direction on the board.</summary>
@@ -178,11 +187,11 @@ namespace Runebound.Game
             var radius = Radius(m);
             var monster = new GameObject(m.Boss ? "Boss " + kind.Name : kind.Name).transform;
             monster.SetParent(root, false);
-            var body = BuildMonsterBody(m.Tier, monster, out var bodyRenderer); // per-kind shape from the Looks table, in body-radius units
+            var body = BuildMonsterBody(m.Tier, m.Boss, monster, out var bodyRenderer); // per-kind shape from the Looks table, in body-radius units
             body.localScale = Vector3.one * radius;
             var bar = new GameObject("HP").transform;
             bar.SetParent(monster, false);
-            bar.localPosition = new Vector3(0, (Looks[m.Tier].Top + 0.35f) * radius, 0); // just above ears, horns and hats
+            bar.localPosition = new Vector3(0, (BarTop(m.Tier, m.Boss) + 0.35f) * radius, 0); // just above ears, horns, hats and crowns
             bar.localScale = new Vector3(m.Boss ? 3.2f : 2.4f, m.Boss ? 0.32f : 0.24f, 1) * radius; // display only: bosses get a wider bar
             var frame = Primitive(PrimitiveType.Quad, m.Boss ? "#ffd68a" : "#68e1db"); // thin border behind the bar
             frame.SetParent(bar, false);
@@ -198,6 +207,8 @@ namespace Runebound.Game
             {
                 Root = monster, Body = body, Bar = bar, BarFill = fill, Yaw = FacingYaw(m),
                 BodyRenderer = bodyRenderer, Colors = bodyRenderer.sharedMaterials, Radius = radius, LastHp = m.Hp,
+                AuraOuter = m.Boss ? BuildAura(monster, radius, true) : null,
+                AuraInner = m.Boss ? BuildAura(monster, radius, false) : null,
             };
         }
 

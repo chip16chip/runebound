@@ -199,26 +199,57 @@ namespace Runebound.Game
                 Face(0.06f, -0.9f, 0.32f)),
         };
 
+        /// <summary>
+        /// Boss crown, added to the body mesh of a boss (Vua Kẹo already wears one). Sits on the head between ears and
+        /// horns, so it hops and rocks with the body and flashes with it.
+        /// </summary>
+        static IEnumerable<Piece> BossCrown(float head)
+        {
+            var y = head + 0.03f; // band sits just on the top of the head
+            yield return P(Shape.Cylinder, Gold, V(0, y, 0.02f), V(0.9f, 0.09f, 0.9f));
+            foreach (var point in Around(5, Shape.Cone, Gold, V(0, y + 0.07f, 0.02f), 0.38f, V(0.22f, 0.34f, 0.22f), false)) yield return point;
+            yield return P(Shape.Ball, "#ff4d6d", V(0, y, -0.44f), V(0.17f, 0.15f, 0.1f));
+            yield return P(Shape.Ball, "#7de3ff", V(-0.3f, y, -0.33f), V(0.1f, 0.1f, 0.08f));
+            yield return P(Shape.Ball, "#7de3ff", V(0.3f, y, -0.33f), V(0.1f, 0.1f, 0.08f));
+        }
+
+        /// <summary>Top of the head: the highest of the big round pieces (body, cap, dome).</summary>
+        static float HeadTop(int tier)
+        {
+            var top = 0f;
+            foreach (var piece in Looks[tier].Pieces)
+                if (piece.Shape == Shape.Sphere) top = Mathf.Max(top, piece.Position.y + piece.Size.y * 0.5f);
+            return top;
+        }
+
+        /// <summary>Height of the HP bar line in body radii: above ears and hats, and above a boss crown.</summary>
+        static float BarTop(int tier, bool boss) => boss && !WearsOwnCrown(tier) ? Mathf.Max(Looks[tier].Top, HeadTop(tier) + 0.5f) : Looks[tier].Top;
+
+        static bool WearsOwnCrown(int tier) => tier == GameRules.Monsters.Length - 1; // Vua Kẹo
+
         static readonly Dictionary<int, Mesh> lookMeshes = new Dictionary<int, Mesh>();
         static readonly Dictionary<int, string[]> lookColors = new Dictionary<int, string[]>();
         static Mesh[] shapes;
 
-        /// <summary>Merged mesh of one kind, built on first use and shared by every monster of that kind.</summary>
-        static Mesh LookMesh(int tier, out string[] colors)
+        /// <summary>Merged mesh of one kind (boss or not), built on first use and shared by every monster of that kind.</summary>
+        static Mesh LookMesh(int tier, bool boss, out string[] colors)
         {
-            if (lookMeshes.TryGetValue(tier, out var cached) && cached != null) { colors = lookColors[tier]; return cached; }
+            var key = tier + (boss ? 100 : 0);
+            if (lookMeshes.TryGetValue(key, out var cached) && cached != null) { colors = lookColors[key]; return cached; }
             shapes = shapes ?? new[] { Ball(24, 16), Ball(10, 7), Cone(12), Cube(), Cylinder(12) };
             var kindColor = GameRules.Monsters[tier].Color;
             var order = new List<string>();
             var groups = new Dictionary<string, List<Piece>>();
-            foreach (var piece in Looks[tier].Pieces)
+            var pieces = new List<Piece>(Looks[tier].Pieces);
+            if (boss && !WearsOwnCrown(tier)) pieces.AddRange(BossCrown(HeadTop(tier)));
+            foreach (var piece in pieces)
             {
                 var hex = Resolve(piece.Color, kindColor);
                 if (!groups.TryGetValue(hex, out var list)) { groups[hex] = list = new List<Piece>(); order.Add(hex); }
                 list.Add(piece);
             }
             var vertices = new List<Vector3>();
-            var mesh = new Mesh { name = "Monster " + GameRules.Monsters[tier].Name, subMeshCount = order.Count };
+            var mesh = new Mesh { name = (boss ? "Boss " : "Monster ") + GameRules.Monsters[tier].Name, subMeshCount = order.Count };
             var triangles = new List<int>[order.Count];
             for (var g = 0; g < order.Count; g++)
             {
@@ -237,8 +268,8 @@ namespace Runebound.Game
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true); // GPU only from here: no CPU copy kept on the phone
-            lookMeshes[tier] = mesh;
-            lookColors[tier] = colors = order.ToArray();
+            lookMeshes[key] = mesh;
+            lookColors[key] = colors = order.ToArray();
             return mesh;
         }
 
@@ -252,9 +283,9 @@ namespace Runebound.Game
         }
 
         /// <summary>Builds the shape of one monster (no HP bar). Used by the arena and by the editor lineup capture.</summary>
-        Transform BuildMonsterBody(int tier, Transform parent, out MeshRenderer renderer)
+        Transform BuildMonsterBody(int tier, bool boss, Transform parent, out MeshRenderer renderer)
         {
-            var mesh = LookMesh(tier, out var colors);
+            var mesh = LookMesh(tier, boss, out var colors);
             var go = new GameObject("Body", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -270,13 +301,15 @@ namespace Runebound.Game
         {
             if (Looks.Length != GameRules.Monsters.Length) return $"{Looks.Length} looks for {GameRules.Monsters.Length} monster kinds";
             for (var tier = 0; tier < Looks.Length; tier++)
-            {
-                lookMeshes.Remove(tier);
-                var mesh = LookMesh(tier, out var colors);
-                if (mesh.vertexCount == 0 || mesh.subMeshCount != colors.Length) return $"tier {tier}: empty or mismatched mesh";
-                if (mesh.bounds.max.y > Looks[tier].Top + 0.05f) return $"tier {tier}: top {mesh.bounds.max.y:F2} above bar line {Looks[tier].Top}";
-                if (mesh.bounds.min.y < -1.1f) return $"tier {tier}: sinks {mesh.bounds.min.y:F2} below the ground";
-            }
+                foreach (var boss in new[] { false, true })
+                {
+                    lookMeshes.Remove(tier + (boss ? 100 : 0));
+                    var mesh = LookMesh(tier, boss, out var colors);
+                    var name = (boss ? "boss " : "") + "tier " + tier;
+                    if (mesh.vertexCount == 0 || mesh.subMeshCount != colors.Length) return $"{name}: empty or mismatched mesh";
+                    if (mesh.bounds.max.y > BarTop(tier, boss) + 0.05f) return $"{name}: top {mesh.bounds.max.y:F2} above bar line {BarTop(tier, boss)}";
+                    if (mesh.bounds.min.y < -1.1f) return $"{name}: sinks {mesh.bounds.min.y:F2} below the ground";
+                }
             return null;
         }
 

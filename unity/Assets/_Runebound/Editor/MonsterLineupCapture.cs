@@ -61,6 +61,7 @@ namespace Runebound.Editor
 
             Shoot(cam, new Vector3(0, 0.22f, -0.62f), new Vector3(0, 0.06f, 0.15f), Path.Combine(folder, "lineup-front.png"));
             Shoot(cam, new Vector3(0.45f, 0.3f, -0.45f), new Vector3(0, 0.05f, 0.15f), Path.Combine(folder, "lineup-side.png"));
+            Shoot(cam, new Vector3(0, 0.32f, 0.72f), new Vector3(0, 0, 0.36f), Path.Combine(folder, "lineup-boss.png")); // bosses from above and behind: crowns, auras
             Debug.Log("[Runebound.Lineup] wrote " + Path.GetFullPath(folder));
         }
 
