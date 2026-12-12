@@ -54,13 +54,15 @@ namespace Runebound.Game
             root.SetParent(arena, false);
 
             var board = arena.Find("ArenaBoard");
-            if (board != null && board.TryGetComponent<Renderer>(out var boardRenderer)) boardRenderer.sharedMaterial = Solid("#3b4763");
+            if (board != null && board.TryGetComponent<Renderer>(out var boardRenderer)) boardRenderer.sharedMaterial = Solid("#a3a29c");
             var oldGate = arena.Find("Gate");
             if (oldGate != null && oldGate.TryGetComponent<Renderer>(out var gateRenderer)) gateRenderer.enabled = false;
 
             BuildGround();
             BuildFloor(view);
             BuildBorder();
+            BuildRailing();
+            BuildGreenery();
             var rng = new System.Random(7);
             foreach (var b in Campus) BuildBuilding(b, rng);
             BuildSpawn(view);
@@ -103,45 +105,20 @@ namespace Runebound.Game
 
         void BuildGround()
         {
-            // Dark campus ground under the buildings, just below the board top.
-            Box("Ground", new Vector3(0, GroundTop - 0.005f, 0.165f), new Vector3(1.22f, 0.01f, 1.38f), Solid("#121c2e"));
+            // Asphalt campus ground under the buildings and trees, just below the board top.
+            Box("Ground", new Vector3(0, GroundTop - 0.005f, 0.125f), new Vector3(1.24f, 0.01f, 1.46f), Solid("#3a3f47"));
         }
 
         void BuildFloor(ArenaView view)
         {
-            const int W = 192, H = 288;
+            const int W = 320, H = 480;
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4, name = "Courtyard" };
             owned.Add(tex);
             var pixels = new Color32[W * H];
             var gateZ = view.gateZ; var farZ = view.farZ;
-            Color teal = Teal, ring = Hex("#60bdde"), ray = Hex("#7bd9f3");
             for (var j = 0; j < H; j++)
                 for (var i = 0; i < W; i++)
-                {
-                    var x = (i + 0.5f) / W * 0.6f - 0.3f;
-                    var z = (j + 0.5f) / H * 0.9f - 0.45f;
-                    var plaza = z < gateZ;
-                    Color c = plaza ? Hex("#1a2335") : Hex("#0f2638");
-                    var gx = Mathf.Repeat(x, 0.05f) / 0.05f; var gz = Mathf.Repeat(z, 0.05f) / 0.05f;
-                    if (gx < 0.05f || gz < 0.05f) c = Blend(c, Color.white, plaza ? 0.06f : 0.035f);
-                    var dx = x; var dz = z - gateZ;
-                    var r = Mathf.Sqrt(dx * dx + dz * dz);
-                    if (!plaza)
-                    {
-                        for (var k = 1; k <= 7; k++)
-                            if (Mathf.Abs(r - k * 0.075f) < 0.0022f) c = Blend(c, ring, 0.45f - k * 0.05f);
-                        var a = Mathf.Atan2(dz, dx);
-                        var step = Mathf.PI / 8;
-                        var off = Mathf.Abs(Mathf.Repeat(a + step * 0.5f, step) - step * 0.5f) * r;
-                        if (off < 0.0012f) c = Blend(c, ray, 0.12f);
-                        var t = Mathf.Clamp01((z - gateZ) / (farZ - gateZ));
-                        var half = Mathf.Lerp(0.11f, 0.07f, t);
-                        if (Mathf.Abs(x) < half) c = Blend(c, teal, 0.1f);
-                        if (Mathf.Abs(Mathf.Abs(x) - half) < 0.0022f && Mathf.Repeat(z, 0.03f) < 0.015f) c = Blend(c, teal, 0.4f);
-                    }
-                    if (Mathf.Abs(z - (gateZ + 0.004f)) < 0.003f) c = Blend(c, teal, 0.95f);
-                    pixels[j * W + i] = c;
-                }
+                    pixels[j * W + i] = PavingAt((i + 0.5f) / W * 0.6f - 0.3f, (j + 0.5f) / H * 0.9f - 0.45f, gateZ, farZ);
             tex.SetPixels32(pixels);
             tex.Apply(true, true);
             var mat = Own(new Material(baseMaterial) { name = "Courtyard", color = Color.white, mainTexture = tex });
@@ -157,8 +134,8 @@ namespace Runebound.Game
 
         void BuildBorder()
         {
-            var stone = Solid("#56658a");
-            const float h = 0.016f, t = 0.016f, y = BoardTop + h * 0.5f - 0.004f;
+            var stone = Solid("#a3a29c"); // concrete curb
+            const float h = 0.01f, t = 0.016f, y = BoardTop + h * 0.5f - 0.004f;
             Box("Border far", new Vector3(0, y, 0.45f + t * 0.5f), new Vector3(0.6f + 2 * t, h, t), stone);
             Box("Border near", new Vector3(0, y, -0.45f - t * 0.5f), new Vector3(0.6f + 2 * t, h, t), stone);
             Box("Border left", new Vector3(-0.3f - t * 0.5f, y, 0), new Vector3(t, h, 0.9f), stone);
