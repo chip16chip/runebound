@@ -252,7 +252,7 @@ namespace Runebound.Game
         }
 
         /// <summary>Builds the shape of one monster (no HP bar). Used by the arena and by the editor lineup capture.</summary>
-        Transform BuildMonsterBody(int tier, Transform parent)
+        Transform BuildMonsterBody(int tier, Transform parent, out MeshRenderer renderer)
         {
             var mesh = LookMesh(tier, out var colors);
             var go = new GameObject("Body", typeof(MeshFilter), typeof(MeshRenderer));
@@ -260,7 +260,8 @@ namespace Runebound.Game
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var materials = new Material[colors.Length];
             for (var i = 0; i < colors.Length; i++) materials[i] = Mat(colors[i]);
-            go.GetComponent<MeshRenderer>().sharedMaterials = materials;
+            renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterials = materials;
             return go.transform;
         }
 

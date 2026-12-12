@@ -12,7 +12,8 @@ namespace Runebound.Editor
     /// Renders every monster kind (plus the two bosses) side by side to PNG files, so a change to the Looks table can be
     /// checked without playing. Display only. Run with graphics (no -nographics):
     /// Unity -batchmode -quit -projectPath unity -executeMethod Runebound.Editor.MonsterLineupCapture.CaptureFromCommandLine -lineupDir &lt;folder&gt;
-    /// Writes lineup-front.png (seen from the gate, like the player) and lineup-side.png (three-quarter view).
+    /// Writes lineup-front.png (seen from the gate, like the player) and lineup-side.png (three-quarter view), with a few
+    /// sample hits (white flash, floating damage numbers).
     /// </summary>
     public static class MonsterLineupCapture
     {
@@ -38,13 +39,19 @@ namespace Runebound.Editor
 
             const float spacing = 0.12f;
             var count = GameRules.Monsters.Length;
+            var placed = new Transform[count];
             for (var tier = 0; tier < count; tier++)
             {
                 var row = tier / 5;
-                view.PreviewMonster(tier, false, new Vector3((tier % 5 - 2) * spacing, 0, row * 0.16f));
+                placed[tier] = view.PreviewMonster(tier, false, new Vector3((tier % 5 - 2) * spacing, 0, row * 0.16f));
             }
             view.PreviewMonster(8, true, new Vector3(-0.08f, 0, 0.36f));
-            view.PreviewMonster(9, true, new Vector3(0.08f, 0, 0.36f));
+            var boss = view.PreviewMonster(9, true, new Vector3(0.08f, 0, 0.36f));
+
+            // Hit feedback samples: white flash just after impact, and numbers mid-flight (gold = recognized rune).
+            view.PreviewHit(placed[3], 12, false, 0.03f);  // Mèo Bóng: flash + teal number popping in
+            view.PreviewHit(placed[5], 24, true, 0.3f);    // Cáo Lửa: flash over, gold number rising
+            view.PreviewHit(boss, 31, true, 0.04f);        // boss Vua Kẹo: flash + gold number
 
             var cam = new GameObject("Lineup camera").AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -63,6 +70,7 @@ namespace Runebound.Editor
             cam.transform.LookAt(target);
             var texture = new RenderTexture(1600, 1000, 24);
             cam.targetTexture = texture;
+            Canvas.ForceUpdateCanvases();
             cam.Render();
             RenderTexture.active = texture;
             var image = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
