@@ -96,6 +96,9 @@ namespace Runebound.Game
         void Update()
         {
             if (screenWidth != Screen.width || screenHeight != Screen.height || safeArea != Screen.safeArea) ApplyLayout();
+            // Calm loop in the menu, livelier one in a match; quieter while paused or on the end and leave boxes.
+            sound.SetMusic(menuOpen || !inMatch ? RuneAudio.Music.Menu : RuneAudio.Music.Match,
+                endPanel.activeSelf || leavePanel.activeSelf || (session != null && session.Paused));
             view.viewCamera = ActiveCamera();
             var ready = placement == null || placement.IsPlaced;
             link?.Pump();
@@ -143,6 +146,7 @@ namespace Runebound.Game
             {
                 var bosses = GameRules.BossCount(wave, session.Mod);
                 SetLog($"Màn {wave}: cổng hồi {GameRules.WaveHeal:F0} HP." + (bosses > 0 ? $" Cuối màn có {bosses} quái khủng!" : ""));
+                sound.Play(RuneAudio.Sfx.Wave);
             };
             session.GateHit += m => Debug.Log($"[Runebound.Game] gate_hit tier={m.Tier} boss={m.Boss} wave={session.Wave} hp={session.Hp:F0}");
             session.MonsterKilled += m => { if (m.Boss) Debug.Log($"[Runebound.Game] boss_killed tier={m.Tier} wave={session.Wave}"); };
@@ -364,6 +368,7 @@ namespace Runebound.Game
             if (forfeitWin) body = "Đối thủ đã rời trận, bạn được xử thắng.";
             leavePanel.SetActive(false);
             sound.Play(session.PlayerWon ? RuneAudio.Sfx.Win : RuneAudio.Sfx.Lose);
+            if (defenderWon) sound.Play(RuneAudio.Sfx.CheerBig); // the campus crowd is on the defenders' side
             endTitle.text = title;
             endBody.text = body;
             endPanel.SetActive(true);
@@ -546,6 +551,7 @@ namespace Runebound.Game
             {
                 if (session.Config.Mirror && link != null) { var p = GameRules.ClampSummon(tier, x, y); link.SendSpawn(tier, p.X, p.Y); }
                 SetLog("Đã thả " + name);
+                sound.Play(RuneAudio.Sfx.Summon);
                 Debug.Log($"[Runebound.Game] summon tier={tier} x={x:F2} y={Mathf.Min(y, GameRules.MaxSummonYFor(tier)):F2} energy={session.Energy:F1}");
                 return true;
             }

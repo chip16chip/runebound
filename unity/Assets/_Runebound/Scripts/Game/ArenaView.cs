@@ -156,6 +156,8 @@ namespace Runebound.Game
 
             TickNumbers(dt);
             decor?.Tick(dt, Mathf.Clamp01(session.Hp / 100f), spawned, defeated, viewCamera);
+            // The balcony crowd cheers with the same trigger as its jump (RuneAudio spaces cheers at least 2 s apart); softer when the gate is low.
+            if (decor != null && defeated > 0) sound?.Play(RuneAudio.Sfx.CheerSmall, session.Hp < 30 ? 0.6f : 1f);
         }
 
         /// <summary>
