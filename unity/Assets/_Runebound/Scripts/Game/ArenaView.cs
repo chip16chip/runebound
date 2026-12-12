@@ -38,7 +38,7 @@ namespace Runebound.Game
             if (arena != null && baseMaterial != null) decor = new ArenaDecor(arena, baseMaterial, this);
         }
 
-        sealed class MonsterVisual { public Transform Root, Body, Bar, BarFill; }
+        sealed class MonsterVisual { public Transform Root, Body, Bar, BarFill; public float Yaw; }
         sealed class ShotVisual { public Transform Root; public Vector3 Position; }
         sealed class Spark { public Transform Body; public float Age; }
 
@@ -93,7 +93,8 @@ namespace Runebound.Game
                 var m = session.Monsters[i];
                 if (!monsters.TryGetValue(m, out var visual)) { monsters[m] = visual = CreateMonster(m); spawned = true; }
                 var radius = Radius(m);
-                visual.Root.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
+                visual.Root.localPosition = ToLocal(m.X, m.Y, radius);
+                Animate(visual, m, radius, dt);
                 var fraction = Mathf.Clamp01(m.Hp / m.MaxHp);
                 visual.BarFill.localScale = new Vector3(fraction, 1, 1);
                 visual.BarFill.localPosition = new Vector3((fraction - 1) * 0.5f, 0, -0.01f);
@@ -126,6 +127,32 @@ namespace Runebound.Game
             }
         }
 
+        /// <summary>
+        /// Walk cycle, display only: hops with a squash on landing, rocks side to side and turns to face where it walks.
+        /// The HP bar sits on the root, so it stays level.
+        /// </summary>
+        void Animate(MonsterVisual visual, Monster m, float radius, float dt)
+        {
+            var phase = clock * (m.Boss ? 4.5f : 7f) + m.Wiggle;
+            var hop = Mathf.Abs(Mathf.Sin(phase));             // 0 on the ground, 1 at the top of a hop
+            var squash = 0.92f + 0.12f * hop;                  // flat on landing, a little tall in the air
+            var spread = 1.05f - 0.07f * hop;
+            visual.Body.localScale = new Vector3(spread, squash, spread) * radius;
+            visual.Body.localPosition = new Vector3(0, (0.16f * hop + squash - 1) * radius, 0); // feet stay on the board
+            var targetYaw = FacingYaw(m);
+            visual.Yaw = dt <= 0 ? targetYaw : Mathf.LerpAngle(visual.Yaw, targetYaw, Mathf.Min(1, dt * 6));
+            var roll = Mathf.Sin(phase * 0.5f) * 9f;
+            visual.Body.localRotation = Quaternion.Euler(0, visual.Yaw, roll);
+        }
+
+        /// <summary>Yaw that turns the face (-z) along the walking direction on the board.</summary>
+        float FacingYaw(Monster m)
+        {
+            var dir = new Vector3(m.DirX * boardWidth, 0, -m.DirY * (farZ - gateZ) / GameRules.GateY);
+            if (dir.sqrMagnitude < 1e-8f) return 0;
+            return Quaternion.LookRotation(-dir).eulerAngles.y;
+        }
+
         /// <summary>Size grows with tier so waves read as varied; bosses are 1.7x larger.</summary>
         static float Radius(Monster m) => (0.022f + m.Tier * 0.0026f) * (m.Boss ? 1.7f : 1f);
 
@@ -151,7 +178,7 @@ namespace Runebound.Game
             fill.SetParent(bar, false);
             var fillQuad = Primitive(PrimitiveType.Quad, m.Boss ? "#ff6b6b" : "#7ce2a9");
             fillQuad.SetParent(fill, false);
-            return new MonsterVisual { Root = monster, Body = body, Bar = bar, BarFill = fill };
+            return new MonsterVisual { Root = monster, Body = body, Bar = bar, BarFill = fill, Yaw = FacingYaw(m) };
         }
 
         /// <summary>Editor lineup capture: places one monster of a kind on the board, HP bar included.</summary>
