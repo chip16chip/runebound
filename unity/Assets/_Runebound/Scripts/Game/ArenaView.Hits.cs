@@ -66,11 +66,14 @@ namespace Runebound.Game
             visual.LastHp = m.Hp;
         }
 
-        /// <summary>A monster beaten this frame: its body is gone, the number still shows the blow.</summary>
-        void FinalBlow(MonsterVisual visual, Monster m)
+        /// <summary>
+        /// A monster beaten this frame: its body is gone, the number still shows the blow. On the online attacker side the
+        /// last HP seen is all that is known (the defender decides damage), so that is the number shown.
+        /// </summary>
+        void FinalBlow(MonsterVisual visual, Monster m, bool mirror)
         {
             var recognized = TakeImpact(m);
-            ShowNumber(NumberAnchor(visual), Mathf.Max(visual.LastHp - m.Hp, 1), recognized);
+            ShowNumber(NumberAnchor(visual), Mathf.Max(mirror ? visual.LastHp : visual.LastHp - m.Hp, 1), recognized);
         }
 
         void Hit(MonsterVisual visual, float damage, bool recognized)

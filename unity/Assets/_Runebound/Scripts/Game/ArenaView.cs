@@ -111,10 +111,14 @@ namespace Runebound.Game
                 if (!aliveMonsters.Contains(pair.Key)) goneMonsters.Add(pair.Key);
             foreach (var gone in goneMonsters)
             {
-                var beaten = gone.Hp <= 0 && gone.Y <= GameRules.GateY; // beaten before reaching the gate
+                var beaten = session.Config.Mirror
+                    // Online attacker: HP arrives clamped above 0, so a monster that vanished was beaten unless it was at the
+                    // gate in the same state update that lowered the gate HP.
+                    ? !(gateHit && gone.Y >= GameRules.GateY - 0.05f)
+                    : gone.Hp <= 0 && gone.Y <= GameRules.GateY; // beaten before reaching the gate
                 if (beaten) defeated++;
                 var visual = monsters[gone];
-                if (beaten) FinalBlow(visual, gone);
+                if (beaten) FinalBlow(visual, gone, session.Config.Mirror);
                 if (beaten) sound?.Play(gone.Boss ? RuneAudio.Sfx.BossKill : RuneAudio.Sfx.Kill, 1, Random.Range(0.95f, 1.05f));
                 Burst(visual.Root.localPosition, beaten ? GameRules.Monsters[gone.Tier].Color : "#ff8d9a");
                 Destroy(visual.Root.gameObject);
