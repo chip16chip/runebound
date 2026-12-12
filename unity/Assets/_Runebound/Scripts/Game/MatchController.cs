@@ -69,6 +69,7 @@ namespace Runebound.Game
         int screenWidth, screenHeight;
         Rect safeArea;
         RuneAudio sound;
+        Text soundLabel, musicLabel, muteLabel;
 
         // Palette from the HTML prototype: night blue #080e1d, rune teal #68e1db, gold #ffd68a.
         static readonly Color PanelColor = new Color(0.03f, 0.055f, 0.115f, 0.88f);
@@ -756,6 +757,9 @@ namespace Runebound.Game
             var extras = Row(column);
             MakeButton(extras, "Sách phép thuật", () => { bookPanel.SetActive(true); }, 20);
             MakeButton(extras, "Trận gần đây", ShowRuns, 20);
+            // Sound and music switches share the extras row so the menu keeps its height in landscape.
+            soundLabel = MakeButton(extras, "Âm: BẬT", () => { sound.SetSound(!sound.SoundOn); RefreshSoundLabels(); }, 20).GetComponentInChildren<Text>();
+            musicLabel = MakeButton(extras, "Nhạc: BẬT", () => { sound.SetMusicOn(!sound.MusicOn); RefreshSoundLabels(); }, 20).GetComponentInChildren<Text>();
 
             runsPanel = Panel(safeRoot, "Runs", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject;
             runsPanel.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.12f, 1f); // opaque: the menu must not show through
@@ -791,9 +795,24 @@ namespace Runebound.Game
             var leaveRow = Row(leaveColumn);
             MakeButton(leaveRow, "Ở lại", () => leavePanel.SetActive(false), 20);
             MakeButton(leaveRow, "Rời trận", () => { _ = ForfeitMatch("button"); }, 20).GetComponent<Image>().color = new Color(0.62f, 0.22f, 0.22f);
+            // An online match cannot open the menu, so this box carries a mute switch for both sound and music.
+            muteLabel = MakeButton(leaveRow, "Tắt tiếng", () =>
+            {
+                var on = !(sound.SoundOn || sound.MusicOn);
+                sound.SetSound(on); sound.SetMusicOn(on);
+                RefreshSoundLabels();
+            }, 20).GetComponentInChildren<Text>();
             leavePanel.SetActive(false);
 
             BuildBook();
+            RefreshSoundLabels();
+        }
+
+        void RefreshSoundLabels()
+        {
+            soundLabel.text = "Âm: " + (sound.SoundOn ? "BẬT" : "TẮT");
+            musicLabel.text = "Nhạc: " + (sound.MusicOn ? "BẬT" : "TẮT");
+            muteLabel.text = sound.SoundOn || sound.MusicOn ? "Tắt tiếng" : "Bật tiếng";
         }
 
         void BuildEnd()
