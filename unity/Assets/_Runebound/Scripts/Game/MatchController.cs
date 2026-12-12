@@ -37,7 +37,7 @@ namespace Runebound.Game
         CanvasScaler scaler;
         RectTransform safeRoot;
         StrokeGraphic strokeGraphic;
-        Text stats, status, prediction, log, energy, multiLabel, pauseLabel, endTitle, endBody, bookText;
+        Text stats, status, prediction, log, energy, multiLabel, pauseLabel, endTitle, endBody;
         Image hpFill;
         Button fireButton, resumeButton, pauseButton;
         Text menuNote;
@@ -781,18 +781,7 @@ namespace Runebound.Game
             MakeButton(leaveRow, "Rời trận", () => { _ = ForfeitMatch("button"); }, 20).GetComponent<Image>().color = new Color(0.62f, 0.22f, 0.22f);
             leavePanel.SetActive(false);
 
-            bookPanel = Panel(safeRoot, "Book", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject;
-            bookPanel.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.12f, 0.98f);
-            var bookColumn = Column(bookPanel.transform, 640);
-            Header(bookColumn, "Sách phép thuật", 36, Gold);
-            var lines = string.Join("\n", GameRules.Runes.Select(r => $"{r.Name}: độ khó {r.Level}/5"));
-            bookText = Header(bookColumn, lines, 22, new Color(0.85f, 0.9f, 0.97f));
-            Header(bookColumn,
-                "Vẽ bất kỳ hình nào cũng gây sát thương. Hình phức tạp mạnh hơn; AI nhận ra một trong sáu mẫu với độ tin cậy từ 70% sẽ cộng thêm thưởng theo độ khó của mẫu. "
-                + "Quái đi tới cổng sẽ trừ máu cổng. Vượt 10 màn để thắng.\nNgười thả quái: tiêu năng lượng để thả quái, bot sẽ bắn chặn; quái càng to càng phải thả xa cổng. Giữ cổng tới hết 120 giây thì bên chống thắng.\nOnline: hai người chơi thật cùng mã phòng; bên chống thay cho bot.",
-                17, new Color(0.75f, 0.83f, 0.93f));
-            MakeButton(Row(bookColumn), "Quay lại", () => bookPanel.SetActive(false), 20);
-            bookPanel.SetActive(false);
+            BuildBook();
         }
 
         void BuildEnd()
