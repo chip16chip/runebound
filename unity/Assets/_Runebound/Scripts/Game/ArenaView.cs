@@ -23,6 +23,11 @@ namespace Runebound.Game
         readonly Dictionary<Projectile, ShotVisual> shots = new Dictionary<Projectile, ShotVisual>();
         readonly List<Spark> sparks = new List<Spark>();
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        // Reused every frame so Render allocates nothing in steady play (fewer GC pauses on the phone).
+        readonly HashSet<Monster> aliveMonsters = new HashSet<Monster>();
+        readonly HashSet<Projectile> liveShots = new HashSet<Projectile>();
+        readonly List<Monster> goneMonsters = new List<Monster>();
+        readonly List<Projectile> goneShots = new List<Projectile>();
         Transform root;
         float clock;
         ArenaDecor decor;
@@ -67,19 +72,25 @@ namespace Runebound.Game
         {
             EnsureRoot();
             clock += dt;
-            var alive = new HashSet<Monster>(session.Monsters);
+            aliveMonsters.Clear();
+            for (var i = 0; i < session.Monsters.Count; i++) aliveMonsters.Add(session.Monsters[i]);
             var defeated = 0;
-            foreach (var pair in new List<KeyValuePair<Monster, MonsterVisual>>(monsters))
-                if (!alive.Contains(pair.Key))
-                {
-                    if (pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY) defeated++; // beaten before reaching the gate
-                    Burst(pair.Value.Root.localPosition, pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY ? GameRules.Monsters[pair.Key.Tier].Color : "#ff8d9a");
-                    Destroy(pair.Value.Root.gameObject);
-                    monsters.Remove(pair.Key);
-                }
-            var spawned = false;
-            foreach (var m in session.Monsters)
+            goneMonsters.Clear();
+            foreach (var pair in monsters)
+                if (!aliveMonsters.Contains(pair.Key)) goneMonsters.Add(pair.Key);
+            foreach (var gone in goneMonsters)
             {
+                var beaten = gone.Hp <= 0 && gone.Y <= GameRules.GateY; // beaten before reaching the gate
+                if (beaten) defeated++;
+                var visual = monsters[gone];
+                Burst(visual.Root.localPosition, beaten ? GameRules.Monsters[gone.Tier].Color : "#ff8d9a");
+                Destroy(visual.Root.gameObject);
+                monsters.Remove(gone);
+            }
+            var spawned = false;
+            for (var i = 0; i < session.Monsters.Count; i++)
+            {
+                var m = session.Monsters[i];
                 if (!monsters.TryGetValue(m, out var visual)) { monsters[m] = visual = CreateMonster(m); spawned = true; }
                 var radius = Radius(m);
                 visual.Root.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
@@ -88,11 +99,15 @@ namespace Runebound.Game
                 visual.BarFill.localPosition = new Vector3((fraction - 1) * 0.5f, 0, -0.01f);
             }
 
-            var live = new HashSet<Projectile>(session.Projectiles);
-            foreach (var pair in new List<KeyValuePair<Projectile, ShotVisual>>(shots))
-                if (!live.Contains(pair.Key)) { Destroy(pair.Value.Root.gameObject); shots.Remove(pair.Key); }
-            foreach (var p in session.Projectiles)
+            liveShots.Clear();
+            for (var i = 0; i < session.Projectiles.Count; i++) liveShots.Add(session.Projectiles[i]);
+            goneShots.Clear();
+            foreach (var pair in shots)
+                if (!liveShots.Contains(pair.Key)) goneShots.Add(pair.Key);
+            foreach (var gone in goneShots) { Destroy(shots[gone].Root.gameObject); shots.Remove(gone); }
+            for (var i = 0; i < session.Projectiles.Count; i++)
             {
+                var p = session.Projectiles[i];
                 if (!shots.TryGetValue(p, out var visual)) shots[p] = visual = CreateShot(p);
                 var target = ToLocal(p.TargetX, p.TargetY, shotHeight);
                 visual.Position += (target - visual.Position) * Mathf.Min(1, dt * 9);
