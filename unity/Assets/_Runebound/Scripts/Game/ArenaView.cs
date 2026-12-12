@@ -9,7 +9,7 @@ namespace Runebound.Game
     /// x 0..1 across its width, y from the far edge (top of the reference screen) to the gate.
     /// Everything is parented to the arena so it follows the AR anchor.
     /// </summary>
-    public sealed class ArenaView : MonoBehaviour
+    public sealed partial class ArenaView : MonoBehaviour
     {
         public Transform arena;
         public Material baseMaterial;
@@ -33,7 +33,7 @@ namespace Runebound.Game
             if (arena != null && baseMaterial != null) decor = new ArenaDecor(arena, baseMaterial, this);
         }
 
-        sealed class MonsterVisual { public Transform Body, Bar, BarFill; }
+        sealed class MonsterVisual { public Transform Root, Body, Bar, BarFill; }
         sealed class ShotVisual { public Transform Root; public Vector3 Position; }
         sealed class Spark { public Transform Body; public float Age; }
 
@@ -73,8 +73,8 @@ namespace Runebound.Game
                 if (!alive.Contains(pair.Key))
                 {
                     if (pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY) defeated++; // beaten before reaching the gate
-                    Burst(pair.Value.Body.localPosition, pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY ? GameRules.Monsters[pair.Key.Tier].Color : "#ff8d9a");
-                    Destroy(pair.Value.Body.gameObject);
+                    Burst(pair.Value.Root.localPosition, pair.Key.Hp <= 0 && pair.Key.Y <= GameRules.GateY ? GameRules.Monsters[pair.Key.Tier].Color : "#ff8d9a");
+                    Destroy(pair.Value.Root.gameObject);
                     monsters.Remove(pair.Key);
                 }
             var spawned = false;
@@ -82,7 +82,7 @@ namespace Runebound.Game
             {
                 if (!monsters.TryGetValue(m, out var visual)) { monsters[m] = visual = CreateMonster(m); spawned = true; }
                 var radius = Radius(m);
-                visual.Body.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
+                visual.Root.localPosition = ToLocal(m.X, m.Y, radius + Mathf.Sin(clock * 2 + m.Wiggle) * 0.004f);
                 var fraction = Mathf.Clamp01(m.Hp / m.MaxHp);
                 visual.BarFill.localScale = new Vector3(fraction, 1, 1);
                 visual.BarFill.localPosition = new Vector3((fraction - 1) * 0.5f, 0, -0.01f);
@@ -118,18 +118,14 @@ namespace Runebound.Game
         {
             var kind = GameRules.Monsters[m.Tier];
             var radius = Radius(m);
-            var body = Primitive(m.Tier % 3 == 1 ? PrimitiveType.Capsule : m.Tier % 3 == 2 ? PrimitiveType.Cube : PrimitiveType.Sphere, kind.Color);
-            body.name = m.Boss ? "Boss " + kind.Name : kind.Name;
-            body.SetParent(root, false);
-            body.localScale = Vector3.one * radius * 2;
-            var eyes = Primitive(PrimitiveType.Cube, "#1d2744");
-            eyes.SetParent(body, false);
-            eyes.localPosition = new Vector3(0, 0.15f, -0.5f);
-            eyes.localScale = new Vector3(0.55f, 0.14f, 0.05f);
+            var monster = new GameObject(m.Boss ? "Boss " + kind.Name : kind.Name).transform;
+            monster.SetParent(root, false);
+            var body = BuildMonsterBody(m.Tier, monster); // per-kind shape from the Looks table, in body-radius units
+            body.localScale = Vector3.one * radius;
             var bar = new GameObject("HP").transform;
-            bar.SetParent(body, false);
-            bar.localPosition = new Vector3(0, 0.85f, 0);
-            bar.localScale = new Vector3(m.Boss ? 1.6f : 1.2f, m.Boss ? 0.16f : 0.12f, 1); // display only: bosses get a wider bar
+            bar.SetParent(monster, false);
+            bar.localPosition = new Vector3(0, (Looks[m.Tier].Top + 0.35f) * radius, 0); // just above ears, horns and hats
+            bar.localScale = new Vector3(m.Boss ? 3.2f : 2.4f, m.Boss ? 0.32f : 0.24f, 1) * radius; // display only: bosses get a wider bar
             var frame = Primitive(PrimitiveType.Quad, m.Boss ? "#ffd68a" : "#68e1db"); // thin border behind the bar
             frame.SetParent(bar, false);
             frame.localPosition = new Vector3(0, 0, 0.005f);
@@ -140,7 +136,17 @@ namespace Runebound.Game
             fill.SetParent(bar, false);
             var fillQuad = Primitive(PrimitiveType.Quad, m.Boss ? "#ff6b6b" : "#7ce2a9");
             fillQuad.SetParent(fill, false);
-            return new MonsterVisual { Body = body, Bar = bar, BarFill = fill };
+            return new MonsterVisual { Root = monster, Body = body, Bar = bar, BarFill = fill };
+        }
+
+        /// <summary>Editor lineup capture: places one monster of a kind on the board, HP bar included.</summary>
+        public Transform PreviewMonster(int tier, bool boss, Vector3 localPosition)
+        {
+            EnsureRoot();
+            var hp = GameRules.Monsters[tier].Hp;
+            var visual = CreateMonster(new Monster { Tier = tier, Boss = boss, Hp = hp, MaxHp = hp });
+            visual.Root.localPosition = localPosition + Vector3.up * Radius(new Monster { Tier = tier, Boss = boss });
+            return visual.Root;
         }
 
         ShotVisual CreateShot(Projectile p)
@@ -187,7 +193,7 @@ namespace Runebound.Game
         {
             var go = GameObject.CreatePrimitive(type);
             var collider = go.GetComponent<Collider>();
-            if (collider) Destroy(collider);
+            if (collider) { if (Application.isPlaying) Destroy(collider); else DestroyImmediate(collider); }
             go.GetComponent<Renderer>().sharedMaterial = Mat(color);
             return go.transform;
         }
