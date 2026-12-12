@@ -79,6 +79,7 @@ namespace Runebound.Game
             visual.Kick = 1;
             visual.BodyRenderer.sharedMaterials = WhiteMaterials(visual.Colors.Length);
             ShowNumber(NumberAnchor(visual), damage, recognized);
+            sound?.Play(recognized ? RuneAudio.Sfx.HitRune : RuneAudio.Sfx.Hit, 1, Random.Range(0.92f, 1.08f));
         }
 
         static Vector3 NumberAnchor(MonsterVisual visual) => visual.Root.localPosition + visual.Bar.localPosition + Vector3.up * visual.Radius * 0.4f;

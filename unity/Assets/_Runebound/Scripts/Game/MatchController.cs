@@ -68,6 +68,7 @@ namespace Runebound.Game
         const string ServerKey = "runebound.server.day4";
         int screenWidth, screenHeight;
         Rect safeArea;
+        RuneAudio sound;
 
         // Palette from the HTML prototype: night blue #080e1d, rune teal #68e1db, gold #ffd68a.
         static readonly Color PanelColor = new Color(0.03f, 0.055f, 0.115f, 0.88f);
@@ -81,6 +82,8 @@ namespace Runebound.Game
         void Awake()
         {
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            sound = gameObject.AddComponent<RuneAudio>();
+            if (view != null) view.sound = sound;
             BuildUI();
             if (placement != null) placement.statusText = status;
             pick = GameRules.Picks[0];
@@ -237,6 +240,7 @@ namespace Runebound.Game
             ClearDrawing();
             endTitle.text = "BẠN THUA";
             endBody.text = "Bạn đã rời trận online nên bị xử thua. Đối thủ được tính thắng.";
+            sound.Play(RuneAudio.Sfx.Lose);
             endPanel.SetActive(true);
             Debug.Log($"[Runebound.Game] match_forfeit role={session.Config.Role} reason={reason} seconds={matchSeconds:F1}");
             return LeaveRoom();
@@ -359,6 +363,7 @@ namespace Runebound.Game
             }
             if (forfeitWin) body = "Đối thủ đã rời trận, bạn được xử thắng.";
             leavePanel.SetActive(false);
+            sound.Play(session.PlayerWon ? RuneAudio.Sfx.Win : RuneAudio.Sfx.Lose);
             endTitle.text = title;
             endBody.text = body;
             endPanel.SetActive(true);
@@ -508,6 +513,7 @@ namespace Runebound.Game
             var pixels = StrokeRasterizer.Rasterize(drawing);
             var guess = classifier != null ? classifier.Classify(pixels) : RunePrediction.Missing;
             var result = session.Fire(drawing, guess.Index, guess.Probability);
+            if (result.Status == FireStatus.Fired) sound.Play(result.Recognized ? RuneAudio.Sfx.ShotRune : RuneAudio.Sfx.ShotFree); // at once, before the recognition text
             ShowPreview(pixels);
             var label = guess.Index >= 0 ? GameRules.Runes[guess.Index].Name : "-";
             var recognition = !guess.Available ? "Thiếu model AI: hình tự do"

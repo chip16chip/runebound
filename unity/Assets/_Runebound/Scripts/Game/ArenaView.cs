@@ -30,6 +30,9 @@ namespace Runebound.Game
         Transform root;
         float clock;
         ArenaDecor decor;
+        /// <summary>Game sound, set by MatchController; null in editor captures. Audio follows what is drawn, so it also works on the online attacker side.</summary>
+        [System.NonSerialized] public RuneAudio sound;
+        float lastGateHp = -1;
 
         void Start()
         {
@@ -73,12 +76,17 @@ namespace Runebound.Game
             monsters.Clear(); shots.Clear();
             fx = null; // destroyed with the root
             numberCanvas = null; numbers.Clear(); impacts.Clear(); previews.Clear();
+            lastGateHp = -1;
         }
 
         public void Render(GameSession session, float dt)
         {
             EnsureRoot();
             clock += dt;
+            // Gate hit, read from the gate HP itself: GameSession.GateHit does not fire on the online attacker side.
+            var gateHit = lastGateHp >= 0 && session.Hp < lastGateHp - 0.01f;
+            lastGateHp = session.Hp;
+            if (gateHit) sound?.Play(RuneAudio.Sfx.Gate);
             // Shots that landed this frame first: the HP drops below look up their colour.
             liveShots.Clear();
             for (var i = 0; i < session.Projectiles.Count; i++) liveShots.Add(session.Projectiles[i]);
@@ -107,6 +115,7 @@ namespace Runebound.Game
                 if (beaten) defeated++;
                 var visual = monsters[gone];
                 if (beaten) FinalBlow(visual, gone);
+                if (beaten) sound?.Play(gone.Boss ? RuneAudio.Sfx.BossKill : RuneAudio.Sfx.Kill, 1, Random.Range(0.95f, 1.05f));
                 Burst(visual.Root.localPosition, beaten ? GameRules.Monsters[gone.Tier].Color : "#ff8d9a");
                 Destroy(visual.Root.gameObject);
                 monsters.Remove(gone);
@@ -129,7 +138,12 @@ namespace Runebound.Game
             for (var i = 0; i < session.Projectiles.Count; i++)
             {
                 var p = session.Projectiles[i];
-                if (!shots.TryGetValue(p, out var visual)) shots[p] = visual = CreateShot(p);
+                if (!shots.TryGetValue(p, out var visual))
+                {
+                    shots[p] = visual = CreateShot(p);
+                    // The defender hears their own shot at once from MatchController.Fire; bot or remote shots play here, softer.
+                    if (session.Config.Role == Role.Attacker) sound?.Play(p.Recognized ? RuneAudio.Sfx.ShotRune : RuneAudio.Sfx.ShotFree, 0.6f);
+                }
                 var target = ToLocal(p.TargetX, p.TargetY, shotHeight);
                 visual.Position += (target - visual.Position) * Mathf.Min(1, dt * 9);
                 visual.Root.localPosition = visual.Position;
