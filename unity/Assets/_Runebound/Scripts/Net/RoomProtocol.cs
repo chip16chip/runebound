@@ -71,7 +71,7 @@ namespace Runebound.Net
             var kind = message.Value<string>("t");
             switch (kind)
             {
-                case "ready": case "full": case "left": Fields(message, "t"); break;
+                case "ready": case "full": case "left": case "bye": Fields(message, "t"); break;
                 case "spawn":
                     Fields(message, "t", "type", "x", "y");
                     var tier = Integer(message["type"], 0, 9);

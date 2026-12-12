@@ -152,9 +152,17 @@ namespace Runebound.Net
         public async Task Leave()
         {
             var previous = socket; socket = null;
+            var inRoom = State == Phase.Waiting || State == Phase.Playing || State == Phase.Ended;
             if (State != Phase.Idle) State = Phase.Closed;
             if (previous == null) return;
             previous.Received -= OnSocketEvent;
+            // 12/12/2026: say "bye" before closing. On 4G the close frame reached the server 7 s late or not within
+            // 10 s, so the opponent was not told; a message goes through as fast as the 10/s state updates.
+            if (inRoom)
+            {
+                try { await previous.Send("{\"t\":\"bye\"}"); Debug.Log("[Runebound.Net] bye_sent"); }
+                catch (Exception error) { Debug.Log("[Runebound.Net] bye_failed " + error.GetType().Name); }
+            }
             await previous.Disconnect();
             Debug.Log("[Runebound.Net] left_local");
         }

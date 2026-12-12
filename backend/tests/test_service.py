@@ -195,3 +195,37 @@ def test_room_lookup_for_join_by_code(client):
             attacker.receive_json(); defender.receive_json()
             assert client.get("/api/rooms/K7M2P").json()["free"] is None
     assert client.get("/api/rooms/K7M2P").status_code==404
+
+
+def test_bye_frees_the_seat_and_tells_the_opponent_at_once(client):
+    # 12/12/2026: a phone on 4G leaving a match; its close frame reached the server late, the opponent waited.
+    defense,attack=pair(client,"BYE22")
+    with defense as defender:
+        with attack as attacker:
+            defender.receive_json(); attacker.receive_json()
+            defender.send_json({"t":"bye"})
+            assert attacker.receive_json()=={"t":"left"}
+            assert "def" not in client.app.state.room_manager.rooms["BYE22"].players
+
+
+def test_rematch_with_the_same_code_after_a_finished_match(client):
+    # 12/12/2026: both players press "Chơi lại" after a match; the second join used to get "full".
+    defense,attack=pair(client,"REM22")
+    with defense as defender:
+        with attack as attacker:
+            defender.receive_json(); attacker.receive_json()
+            defender.send_json({"t":"end","win":False})
+            assert attacker.receive_json()=={"t":"end","win":False}
+            attacker.send_json({"t":"bye"})
+            assert defender.receive_json()=={"t":"left"}
+            assert client.get("/api/rooms/REM22").status_code==404
+            # The attacker is back first while the defender's old socket is still open.
+            with websocket(client,"/ws/REM22?role=att") as attacker2:
+                assert client.get("/api/rooms/REM22").json()["free"]=="def"
+                with websocket(client,"/ws/REM22?role=def") as defender2:
+                    assert attacker2.receive_json()=={"t":"ready"}
+                    assert defender2.receive_json()=={"t":"ready"}
+                    spawn={"t":"spawn","type":0,"x":0.5,"y":0.1}
+                    attacker2.send_json(spawn)
+                    assert defender2.receive_json()==spawn
+    assert not client.app.state.room_manager.rooms

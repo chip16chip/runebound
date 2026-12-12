@@ -102,7 +102,14 @@ class End(Message):
     win: StrictBool
 
 
-Protocol = TypeAdapter(Annotated[Spawn|State|Shot|End,Field(discriminator="t")])
+class Bye(Message):
+    """12/12/2026: sent by a player leaving on purpose, so the server frees the seat and tells the opponent at once.
+    A WebSocket close from a phone on 4G reached the server 7 s late or not within 10 s, while messages arrive
+    promptly."""
+    t: Literal["bye"]
+
+
+Protocol = TypeAdapter(Annotated[Spawn|State|Shot|End|Bye,Field(discriminator="t")])
 
 
 class RunCreate(Message):
@@ -144,10 +151,14 @@ class RoomManager:
     async def join(self,code,role,socket):
         async with self.lock:
             room=self.rooms.get(code)
+            if room is not None and room.ended:
+                # 12/12/2026 rematch: "Chơi lại" rejoins the same code. A finished match never resumes, so the
+                # code starts a fresh room; sockets still attached to the old one are left out and leave() ignores them.
+                room=None
             if room is None:
-                if len(self.rooms)>=self.maximum: return None,[]
+                if len(self.rooms)>=self.maximum and code not in self.rooms: return None,[]
                 room=self.rooms[code]=Room(opened_at=self.clock())
-            if role in room.players or room.ended: return None,[]
+            if role in room.players: return None,[]
             room.players[role]=socket
             peers=[]
             if len(room.players)==2:
@@ -174,8 +185,9 @@ class RoomManager:
         """Day 4 join-by-code: tell a client whether a room is waiting and which role is still free."""
         room=self.rooms.get(code)
         if room is None: return None
+        if room.ended: return None  # the next join starts a fresh room, so a finished one is not joinable as is
         free=[role for role in ("def","att") if role not in room.players]
-        return {"code":code,"free":free[0] if len(free)==1 and not room.ended else None,
+        return {"code":code,"free":free[0] if len(free)==1 else None,
                 "started":room.started,"ended":room.ended}
 
     def snapshot(self):
@@ -354,6 +366,7 @@ def create_app(database=None,manager=None,receive_timeout=150):
                 if len(stamps)>=60: raise ValueError("Message rate limit")
                 stamps.append(now)
                 message=Protocol.validate_json(text)
+                if isinstance(message,Bye): break
                 if not manager.accept_message(room,role,message): continue
                 peer=room.players.get(other)
                 if peer is not None: await send_safely(peer,message.model_dump(mode="json"))
