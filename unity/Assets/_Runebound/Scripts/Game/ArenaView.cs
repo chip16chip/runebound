@@ -21,7 +21,6 @@ namespace Runebound.Game
 
         readonly Dictionary<Monster, MonsterVisual> monsters = new Dictionary<Monster, MonsterVisual>();
         readonly Dictionary<Projectile, ShotVisual> shots = new Dictionary<Projectile, ShotVisual>();
-        readonly List<Spark> sparks = new List<Spark>();
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         // Reused every frame so Render allocates nothing in steady play (fewer GC pauses on the phone).
         readonly HashSet<Monster> aliveMonsters = new HashSet<Monster>();
@@ -47,7 +46,6 @@ namespace Runebound.Game
         }
         readonly List<MonsterVisual> previews = new List<MonsterVisual>();
         sealed class ShotVisual { public Transform Root; public Vector3 Position; }
-        sealed class Spark { public Transform Body; public float Age; }
 
         public Vector3 ToLocal(float x, float y, float height = 0)
         {
@@ -72,7 +70,8 @@ namespace Runebound.Game
         {
             if (root != null) Destroy(root.gameObject);
             root = null;
-            monsters.Clear(); shots.Clear(); sparks.Clear();
+            monsters.Clear(); shots.Clear();
+            fx = null; // destroyed with the root
             numberCanvas = null; numbers.Clear(); impacts.Clear(); previews.Clear();
         }
 
@@ -86,7 +85,14 @@ namespace Runebound.Game
             goneShots.Clear();
             foreach (var pair in shots)
                 if (!liveShots.Contains(pair.Key)) goneShots.Add(pair.Key);
-            foreach (var gone in goneShots) { RememberImpact(gone); Destroy(shots[gone].Root.gameObject); shots.Remove(gone); }
+            foreach (var gone in goneShots)
+            {
+                RememberImpact(gone);
+                var shot = shots[gone];
+                Puff(shot.Position, ShotColor(gone)); // the shot lands: a few sparks in its colour
+                Destroy(shot.Root.gameObject);
+                shots.Remove(gone);
+            }
             ForgetOldImpacts();
 
             aliveMonsters.Clear();
@@ -132,14 +138,6 @@ namespace Runebound.Game
 
             TickNumbers(dt);
             decor?.Tick(dt, Mathf.Clamp01(session.Hp / 100f), spawned, defeated, viewCamera);
-
-            for (var i = sparks.Count - 1; i >= 0; i--)
-            {
-                var spark = sparks[i];
-                spark.Age += dt;
-                if (spark.Age > 0.5f) { Destroy(spark.Body.gameObject); sparks.RemoveAt(i); continue; }
-                spark.Body.localScale = Vector3.one * (0.03f + spark.Age * 0.12f);
-            }
         }
 
         /// <summary>
@@ -229,9 +227,13 @@ namespace Runebound.Game
             var shotRoot = new GameObject("Shot " + p.Id).transform;
             shotRoot.SetParent(root, false);
             var material = Mat(p.Recognized ? "#ffe3a1" : "#77dfea");
+            var color = ShotColor(p);
             foreach (var stroke in p.Shape)
             {
                 if (stroke.Length < 2) continue;
+                var points = new Vector3[stroke.Length];
+                for (var i = 0; i < stroke.Length; i++) points[i] = new Vector3(stroke[i].X, -stroke[i].Y, 0);
+                AddGlow(shotRoot, points, color); // soft wide halo behind the solid stroke
                 var line = new GameObject("Stroke", typeof(LineRenderer)).GetComponent<LineRenderer>();
                 line.transform.SetParent(shotRoot, false);
                 line.useWorldSpace = false;
@@ -239,11 +241,13 @@ namespace Runebound.Game
                 line.widthMultiplier = 0.007f; // thicker so the spell reads on a phone, especially in AR
                 line.numCapVertices = 4;
                 line.numCornerVertices = 3;
-                line.positionCount = stroke.Length;
-                for (var i = 0; i < stroke.Length; i++) line.SetPosition(i, new Vector3(stroke[i].X, -stroke[i].Y, 0));
+                line.positionCount = points.Length;
+                line.SetPositions(points);
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             var start = ToLocal(0.5f, 0.76f, shotHeight);
             shotRoot.localPosition = start;
+            AddTrail(shotRoot, color);
             return new ShotVisual { Root = shotRoot, Position = start };
         }
 
@@ -257,13 +261,7 @@ namespace Runebound.Game
             FaceNumbers(cam);
         }
 
-        void Burst(Vector3 position, string color)
-        {
-            var body = Primitive(PrimitiveType.Sphere, color);
-            body.SetParent(root, false);
-            body.localPosition = position;
-            sparks.Add(new Spark { Body = body });
-        }
+        static Color ShotColor(Projectile p) => Hex(p.Recognized ? "#ffd68a" : "#68e1db");
 
         Transform Primitive(PrimitiveType type, string color)
         {

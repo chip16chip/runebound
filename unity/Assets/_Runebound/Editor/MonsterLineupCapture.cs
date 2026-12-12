@@ -52,6 +52,8 @@ namespace Runebound.Editor
             view.PreviewHit(placed[3], 12, false, 0.03f);  // Mèo Bóng: flash + teal number popping in
             view.PreviewHit(placed[5], 24, true, 0.3f);    // Cáo Lửa: flash over, gold number rising
             view.PreviewHit(boss, 31, true, 0.04f);        // boss Vua Kẹo: flash + gold number
+            // Effects: a Cáo Lửa burst 0.12 s in (rays, sparks, flash) and a glowing recognized shot in flight.
+            view.PreviewEffects(new Vector3(-0.24f, 0.03f, -0.06f), GameRules.Monsters[5].Color, new Vector3(0.2f, 0.09f, -0.1f), true, 0.12f);
 
             var cam = new GameObject("Lineup camera").AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
