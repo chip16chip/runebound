@@ -51,9 +51,9 @@ namespace Runebound.Tests
         public void WaveScalingMatchesTunedBalance()
         {
             var mod = GameRules.Mod(false, Difficulty.Hard);
-            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55f * 1.75f).Within(1e-4), "no per-wave HP growth, no duel HP boost in waves");
+            Assert.That(GameRules.MonsterHp(3, 5, false, mod), Is.EqualTo(55f * 1.35f).Within(1e-4), "no per-wave HP growth, no duel HP boost in waves");
             Assert.That(GameRules.MonsterSpeed(3, 5, false, mod), Is.EqualTo(37 * 0.8f / 720f).Within(1e-6), "no per-wave speed growth");
-            Assert.That(GameRules.MonsterHp(3, 5, true, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(55 * 1.75f * 1.5f).Within(1e-4));
+            Assert.That(GameRules.MonsterHp(3, 5, true, GameRules.Mod(true, Difficulty.Easy)), Is.EqualTo(55 * 1.35f * 1.5f).Within(1e-4));
             Assert.That(GameRules.SpawnCount(1), Is.EqualTo(3)); Assert.That(GameRules.SpawnCount(10), Is.EqualTo(12));
             Assert.That(GameRules.SpawnGap(10, mod), Is.EqualTo(0.9f * 0.9f).Within(1e-5));
             Assert.That(GameRules.SpawnCount(10, mod), Is.EqualTo(14)); Assert.That(GameRules.SpawnCount(1, mod), Is.EqualTo(4));
