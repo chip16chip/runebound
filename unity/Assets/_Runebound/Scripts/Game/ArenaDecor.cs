@@ -67,6 +67,7 @@ namespace Runebound.Game
             foreach (var b in Campus) BuildBuilding(b, rng);
             BuildSpawn(view);
             BuildGate(view);
+            BuildBikes(view);
             BuildCrowd();
         }
 
