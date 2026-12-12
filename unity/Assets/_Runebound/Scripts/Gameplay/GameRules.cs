@@ -113,7 +113,7 @@ namespace Runebound.Gameplay
 
         /// <summary>Duel bot: one shot every interval at the monster closest to its gate.</summary>
         public const float BotIntervalEasy = 1.6f, BotIntervalHard = 0.85f;
-        /// <summary>×1.5 on 10/12/2026 with MonsterHpBoost, then ×1.2 on 12/12/2026 with MonsterHpScale, so the offline duel against the bot keeps its 08/12 balance.</summary>
+        /// <summary>×1.5 on 10/12/2026 with MonsterHpBoost, then ×1.2 on 12/12/2026 with MonsterHpScale, so the offline duel against the bot keeps its 08/12 balance. Not scaled when MonsterHpScale went 1.2 → 1.75 (stronger attacker).</summary>
         public const int BotDamageEasy = 47, BotDamageHard = 72;
 
         /// <summary>Hard modifiers (tuned 08/12/2026): HP, speed, spawn gap and monster count multipliers.</summary>
@@ -145,7 +145,7 @@ namespace Runebound.Gameplay
         public const int FirstBossWave = 8;
         /// <summary>Spawn gap after each boss is this many normal gaps, so bosses arrive in a spread-out rush.</summary>
         public const float BossGapMultiplier = 2f;
-        /// <summary>Boss multipliers on top of the tier: Rồng Con 155 → 465 HP, Vua Kẹo 230 → 690 HP with MonsterHpScale; slower, heavier gate hit.</summary>
+        /// <summary>Boss multipliers on top of the tier: Rồng Con 155 → 678 HP, Vua Kẹo 230 → 1006 HP with MonsterHpScale; slower, heavier gate hit.</summary>
         public const float BossHp = 2.5f, BossSpeed = 0.55f, BossGateDamage = 20f;
 
         /// <summary>
@@ -174,10 +174,12 @@ namespace Runebound.Gameplay
         /// </summary>
         public const float MonsterHpBoost = 1.5f;
         /// <summary>
-        /// 12/12/2026: every monster in every mode has 1.2x HP, because players on phone and laptop draw fast and
-        /// cleared monsters too easily. Bot damage is scaled by the same factor so the offline duel keeps its balance.
+        /// 12/12/2026: every monster in every mode has more HP, because players on phone and laptop draw fast and
+        /// cleared monsters too easily. First 1.2x with bot damage scaled to match; then raised to 1.75x with bot damage
+        /// left at the 1.2x values, so the attacker is also stronger in duels (chosen over a bigger energy meter, which
+        /// would need a server change). balance_sim: Easy waves still won by players drawing a rune every ~2 s.
         /// </summary>
-        public const float MonsterHpScale = 1.2f;
+        public const float MonsterHpScale = 1.75f;
         public static float MonsterHp(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].Hp * MonsterHpScale * mod.Hp * (duel ? MonsterHpBoost : 1f);
         /// <summary>Speed in field heights per second. Tuned 08/12/2026: no per-wave growth (reference +5.5 %/wave).</summary>
         public static float MonsterSpeed(int tier, int wave, bool duel, Modifiers mod) => Monsters[tier].SpeedPx * mod.Speed / ReferenceHeight;
