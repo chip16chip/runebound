@@ -1,6 +1,6 @@
-# Ngày 2 — Gameplay lõi offline
+# Ngày 4–7 — Gameplay lõi offline
 
-Kế hoạch được người dùng duyệt ngày 07/12/2026 ("Duyệt, làm luôn"). Prompt 4 ngày gốc không còn; phạm vi lấy từ `08_PROJECT_SURVEY.md` và luật trong `reference/static/index.html` (chỉ đọc). Nhánh: `day2-gameplay` (tách từ `day1-acceptance`).
+Kế hoạch được người dùng duyệt ngày 07/12/2026 ("Duyệt, làm luôn"). Prompt gốc không còn; phạm vi lấy từ `08_PROJECT_SURVEY.md` và luật trong `reference/static/index.html` (chỉ đọc). Nhánh: `day2-gameplay` (tách từ `day1-acceptance`).
 
 ## Đã làm
 
@@ -26,20 +26,20 @@ Nếu prompt gốc có công thức khác, chỉ cần sửa `GameRules.Damage` 
 
 ## Kiểm chứng
 
-- EditMode: **60/60 PASS** (38 Ngày 1 + 22 Ngày 2). Có test chạy model thật: 6 hình mẫu vẽ qua rasterizer C# đều nhận đúng nhãn với xác suất ≥ 0,7.
+- EditMode: **60/60 PASS** (38 Ngày 1–3 + 22 Ngày 4–7). Có test chạy model thật: 6 hình mẫu vẽ qua rasterizer C# đều nhận đúng nhãn với xác suất ≥ 0,7.
 - Play mode trong Editor (sân 3D): menu hiển thị; vào trận, quái sinh và tiến về cổng; vẽ ngôi sao → "Nhận diện: Ngôi sao (100%) 56 sát thương", hạ 1 quái +25 điểm; vẽ rồng → 86%, 47 sát thương, ảnh 28×28 hiển thị; vai thả quái: chạm vào điểm sân (0,30; 0,20) sinh quái đúng tọa độ, năng lượng 10 → 8.
 - APK development `builds/Android/Runebound-Day2-Game.apk`: Build Succeeded, 0 lỗi / 355 cảnh báo, 54.576.835 byte, SHA-256 `d872e37ad8c9aa34c79cdb2ef90123ffc621438d423e79c1711812b8742d5cb3`. Cùng package `com.runebound.sketchdefense` nên cài đè sẽ thay app AR Fix trên máy. Chưa cài/chạy trên điện thoại.
 - Chưa kiểm: chơi bằng tay trên điện thoại (AR + vẽ bằng ngón tay), cân bằng độ khó qua đủ 10 màn bằng tay.
 
 ## Chưa làm (để ngày sau)
 
-- Ghép multiplayer vào trận thật (giao thức Ngày 1 đã có), sửa lifecycle Leave P2.
+- Ghép multiplayer vào trận thật (giao thức Ngày 1–3 đã có), sửa lifecycle Leave P2.
 - Lưu kết quả trận lên backend/Cloud khi kết thúc (reference `saveRun`).
 - Âm thanh, hiệu ứng, mô hình quái riêng (đang dùng khối cơ bản có màu theo reference).
 
 ## Thử trên điện thoại POCO X4 GT (08/12/2026, 11:26–11:32)
 
-Đã gỡ app AR Fix (khác chữ ký với APK Ngày 2, `INSTALL_FAILED_UPDATE_INCOMPATIBLE`), sau khi sao lưu 3 ảnh rune Ngày 1 vào `evidence/local/day1-fix-phone-files/`. Cài `Runebound-Day2-Game.apk` (SHA-256 khớp). Log: `evidence/local/day2-phone-log-20261208.txt`, ảnh menu `evidence/local/day2-phone-start-20261208.png`.
+Đã gỡ app AR Fix (khác chữ ký với APK Ngày 4–7, `INSTALL_FAILED_UPDATE_INCOMPATIBLE`), sau khi sao lưu 3 ảnh rune Ngày 1–3 vào `evidence/local/day1-fix-phone-files/`. Cài `Runebound-Day2-Game.apk` (SHA-256 khớp). Log: `evidence/local/day2-phone-log-20261208.txt`, ảnh menu `evidence/local/day2-phone-start-20261208.png`.
 
 **Đạt theo log**
 - Khởi động vào menu, một tiến trình (PID 19258) suốt ~6 phút, không crash/ANR.
@@ -67,7 +67,7 @@ Nếu prompt gốc có công thức khác, chỉ cần sửa `GameRules.Damage` 
 2. **Cân bằng** khớp mô phỏng: phòng thủ thua sớm (màn 4), bot Dễ không chặn được quái tier 6/9 nào.
 3. **Thả quái ngoài vùng 45% bị kẹp về y = 0,45 chứ không bị từ chối** (6 lần `y=0,45`). Giống reference (`Math.min`), checklist ghi "từ chối" là sai mô tả.
 4. Giao diện menu (ảnh): nút rất cao (~500 px/nút), chữ HUD "RUNEBOUND"/"Sân 3D" lộ mờ phía sau menu.
-5. `low_memory` 21 lần, `AssetPackManager` P3: như Ngày 1.
+5. `low_memory` 21 lần, `AssetPackManager` P3: như Ngày 1–3.
 6. Trận phòng thủ thứ hai (11:30:00) không có `match_end`: thoát về menu giữa trận. Cần bạn xác nhận đó là thao tác chủ ý.
 
 **Chưa kiểm**: chơi đủ 10 màn (không khả thi với cân bằng hiện tại), Khó, duel đủ 120 s, phiên ≥ 10 phút (phiên này ~6 phút).
@@ -77,7 +77,7 @@ Nếu prompt gốc có công thức khác, chỉ cần sửa `GameRules.Damage` 
 - `unity/Assets/_Runebound/link.xml`: giữ `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider` của `UnityEngine.PhysicsModule` để engine stripping không cắt module Physics mà `GameObject.CreatePrimitive` cần. Sửa luôn cho `Day1NetworkLab` (cũng dùng `CreatePrimitive(Capsule)`). Không đổi code game.
 - Thêm `Editor/Day2AndroidBuild.cs`: build Android development từ dòng lệnh (`-executeMethod Runebound.Editor.Day2AndroidBuild.BuildFromCommandLine -apkName <tên>`), không ghi đè APK có sẵn, ghi báo cáo JSON vào `evidence/local/`.
 - EditMode batchmode: 59/60. Test fail là `Day1DeviceFixTests.ArenaShadersHaveActiveUrpForEveryQuality` (`FindPass("Unlit")` = -1). Test này fail cả khi đã gỡ hai thay đổi trên (10/11 trong nhóm Day1DeviceFix), nên là vấn đề khi chạy Unity batchmode, không do bản sửa. Trong Editor có giao diện hôm qua test này đạt.
-- APK `builds/Android/Runebound-Day2-Game-ColliderFix.apk`: Succeeded, 0 lỗi / 346 cảnh báo, 58.067.309 byte (lớn hơn bản trước ~3,5 MB do giữ module Physics), SHA-256 `33fefa7c9dc7dfbc5d850655666ee40cbd52655980a4e0c977c4a689b2278fe4`. Báo cáo `evidence/local/day2-android-build-20261208T043905Z.json`. Cài đè lên bản Ngày 2 thành công (cùng chữ ký).
+- APK `builds/Android/Runebound-Day2-Game-ColliderFix.apk`: Succeeded, 0 lỗi / 346 cảnh báo, 58.067.309 byte (lớn hơn bản trước ~3,5 MB do giữ module Physics), SHA-256 `33fefa7c9dc7dfbc5d850655666ee40cbd52655980a4e0c977c4a689b2278fe4`. Báo cáo `evidence/local/day2-android-build-20261208T043905Z.json`. Cài đè lên bản Ngày 4–7 thành công (cùng chữ ký).
 - **Kiểm trên điện thoại: PASS.** Log `evidence/local/day2-colliderfix-log-20261208.txt` (11:44–11:46): trận Người chống quái Khó, AR đặt sân, 36 phát bắn, quái sinh/bị hạ, thua màn 5 với 310 điểm. **0 dòng `doesn't exist`** (bản trước 57). Không crash; tiến trình đầu kết thúc do bạn vuốt app khỏi đa nhiệm (`am_kill ... SwipeUpClean`), mở lại chạy bình thường.
 
 **Quan sát thêm từ trận này (chưa sửa)**
@@ -88,7 +88,7 @@ Nếu prompt gốc có công thức khác, chỉ cần sửa `GameRules.Damage` 
 
 Theo phản hồi sau khi chơi thật (sát thương nhỏ, Khó quá khó, quái nhanh): tăng sát thương thành `round(22 + 30c + 36·bonus)`, bỏ tăng HP/tốc độ theo màn, tier tăng 0,4/màn, hồi cổng 25/màn, Dễ 0,7/0,7/1,2, Khó 0,85/0,8/1,0. Chi tiết và kết quả mô phỏng: `22_DAY2_BALANCE_SIM.md`. Người chơi trung bình mô phỏng: Dễ 99%, Khó 28% thắng (trước 0%).
 
-- EditMode batchmode 59/60: 22 test Ngày 2 đạt với số mới (đổi tên `...MatchTunedBalance`, `DamageUsesTunedFormulaAndThreshold`); test fail vẫn là shader Ngày 1 chỉ lỗi ở batchmode.
+- EditMode batchmode 59/60: 22 test Ngày 4–7 đạt với số mới (đổi tên `...MatchTunedBalance`, `DamageUsesTunedFormulaAndThreshold`); test fail vẫn là shader Ngày 1–3 chỉ lỗi ở batchmode.
 - APK `builds/Android/Runebound-Day2-Game-Balance.apk`: Succeeded, 58.067.305 byte, SHA-256 `a61f911f9db71cf0abb70f61f0711a650181af95e08d0e6c1acaf1a82b98fbd0`; đã cài đè lên điện thoại.
 
 **Chơi thử bản Balance (08/12, 12:14–12:20, log `evidence/local/day2-balance-log-20261208.txt`)**
@@ -107,7 +107,7 @@ Theo phản hồi sau khi chơi thật (sát thương nhỏ, Khó quá khó, qu�
 
 Theo nhận xét: Dễ ổn (quái chậm, ra từ rìa xa, chắc thắng 10/10); Khó cần quái ra từ nhiều hướng, xa/gần, đông hơn để khác rõ Dễ. Chỉ đổi mức Khó: `GameRules.VariedSpawn` (50% rìa xa ở độ sâu ngẫu nhiên tới y = 0,35, 25% cạnh trái, 25% cạnh phải, đi chéo về cổng x 0,3–0,7), số quái ×1,6, hệ số 0,85 / 0,9 / 0,9. Chi tiết `22_DAY2_BALANCE_SIM.md`.
 
-- EditMode batchmode 61/62 (thêm 2 test Ngày 2 cho sinh quái; fail vẫn là test shader Ngày 1 ở batchmode).
+- EditMode batchmode 61/62 (thêm 2 test Ngày 4–7 cho sinh quái; fail vẫn là test shader Ngày 1–3 ở batchmode).
 - APK `builds/Android/Runebound-Day2-Game-HardSpawn.apk`: Succeeded, SHA-256 `96cafc6256568684e39ae33ac36d27abfd86603a4b0d81223641dd7ee38936bd`. File 77,7 MB thay vì 58 MB do ~22 MB vùng trống giữa các entry (Gradle ghi đè APK cũ); nội dung entry giống bản Balance, zip hợp lệ, cài thành công.
 - **Chơi thật (12:39–12:42, log `evidence/local/day2-hardspawn-log-20261208.txt`)**: Khó, AR rồi Sân 3D, 121 phát (~1,5 s/phát), nhận 69%, sát thương TB 46. **Thua ở màn 9**, 3.595 điểm, cổng bị trúng 13 lần (lần đầu ở phút thứ 2). So với bản Balance (thắng, 0 lần bị trúng), Khó giờ khác rõ Dễ. 0 lỗi collider, không exception.
 - Nhận diện phiên này: Rồng 14/17, Ngôi sao 12/14, Vòng tròn 42/55, Kiếm 10/19, Tia chớp 5/15, Vương miện 1/1. 27 phát là vạch/nét rất ngắn (≤ 9 điểm, độ phức tạp ~0).
@@ -116,13 +116,13 @@ Theo nhận xét: Dễ ổn (quái chậm, ra từ rìa xa, chắc thắng 10/10
 
 Theo nhận xét (quái chưa đa dạng, chưa có quái khủng, quái thường 1 phát Vòng tròn): mức Khó thêm 2/3/4 quái khủng cuối màn 8/9/10 (Rồng Con / Vua Kẹo, to ×1,7, chậm, máu đỏ, trừ 20 HP khi lọt), tier trải 3 bậc, quái to dần theo tier; hệ số Khó 1,0 / 0,8 / 0,9, ×1,2 quái. Log thêm `boss=`/`wave=` ở `gate_hit` và dòng `boss_killed`. Chi tiết `22_DAY2_BALANCE_SIM.md`.
 
-- EditMode batchmode 62/63 (thêm test quái khủng; fail vẫn là test shader Ngày 1 ở batchmode).
+- EditMode batchmode 62/63 (thêm test quái khủng; fail vẫn là test shader Ngày 1–3 ở batchmode).
 - APK `builds/Android/Runebound-Day2-Game-Boss.apk`: Succeeded, SHA-256 `14853314a4c068d480a7bfca518185ea7bc4cdde459bd97c9760693bd1e8d7b3`; đã cài, log ghi vào `evidence/local/day2-boss-log-20261208.txt`.
 - **Chơi thật (13:00–13:03)**: Khó, 182 phát trong 3 phút 15 giây (~1,1 s/phát), nhận 93%, sát thương TB 53. **Thắng 10 màn, cổng 100 HP, 0 lần bị trúng**, 5.345 điểm. Hạ đủ 9/9 quái khủng (2 + 3 + 4), mỗi con trong khoảng 3 s. 0 lỗi collider, không exception. Người chơi đã vượt xa mức "rất nhanh" của mô phỏng (1,2 s/phát, 83%).
 
 ## Quái khủng trâu hơn (08/12/2026, lần 4)
 
-`BossHp` 2,5 (Rồng Con 388 HP, Vua Kẹo 575 HP), giãn cách quái khủng 2 nhịp. EditMode batchmode 62/63 (fail vẫn là test shader Ngày 1). APK `builds/Android/Runebound-Day2-Game-Boss2.apk`, SHA-256 `8e1a875c85a3d17dcff41b2a9119d11c49770e30dc3f1c0e5e0b42fbe33882c2`, đã cài; log `evidence/local/day2-boss2-log-20261208.txt`.
+`BossHp` 2,5 (Rồng Con 388 HP, Vua Kẹo 575 HP), giãn cách quái khủng 2 nhịp. EditMode batchmode 62/63 (fail vẫn là test shader Ngày 1–3). APK `builds/Android/Runebound-Day2-Game-Boss2.apk`, SHA-256 `8e1a875c85a3d17dcff41b2a9119d11c49770e30dc3f1c0e5e0b42fbe33882c2`, đã cài; log `evidence/local/day2-boss2-log-20261208.txt`.
 
 **Chơi thật (13:12–13:16)**: Khó, 173 phát trong 3 phút 22 giây (~1,2 s/phát), nhận 88%, sát thương TB 51. **Thua ở màn 10 (màn cuối)**, 4.595 điểm. Màn 1–7 không bị trúng lần nào. Hạ 2/9 quái khủng (Rồng Con ở màn 8 và 9); 6 lần cổng bị quái khủng đánh (màn 8: 1, màn 9: 2, màn 10: 2 cú cuối), 4 lần bị quái thường tier 2–5 lọt ở đầu màn 10 khi đang dồn bắn. 0 lỗi collider, không exception.
 
@@ -134,7 +134,7 @@ Theo nhận xét (quái chưa đa dạng, chưa có quái khủng, quái thườ
   - Quái to phải thả xa cổng hơn (`MaxSummonYFor(tier) = 0,45 − 0,025·tier`).
   - Bot Dễ 26 dmg/1,6 s, Khó 40 dmg/0,85 s.
   - Kết quả mô phỏng xem `22_DAY2_BALANCE_SIM.md`.
-- EditMode batchmode 64/65 (fail vẫn là test shader Ngày 1).
+- EditMode batchmode 64/65 (fail vẫn là test shader Ngày 1–3).
 - APK `builds/Android/Runebound-Day2-Game-DuelBalance.apk`, SHA-256 `2ae71e6242ca75677fc08e58c466b73c38646fe1fea2ef2484dd7eae3dce44a6`, đã cài (cập nhật đè, giữ dữ liệu); log `evidence/local/day2-duelbalance-log-20261208.txt`.
 
 **Chơi thật (13:33–13:35)**:
@@ -143,9 +143,9 @@ Theo nhận xét (quái chưa đa dạng, chưa có quái khủng, quái thườ
   - Thả 49 quái: tier 0 ×25, tier 2 ×15, tier 3 ×7, tier 6 ×2.
   - 5 quái lọt cổng (tier 2, 3, 6, 6, 3) gây 80 sát thương.
   - Đúng với mô phỏng: chủ yếu thả quái rẻ thì thua bot Dễ sát nút.
-- 0 lỗi collider. `ClassNotFoundException AssetPackManager` có từ mọi bản Ngày 2 trước, không ảnh hưởng.
+- 0 lỗi collider. `ClassNotFoundException AssetPackManager` có từ mọi bản Ngày 4–7 trước, không ảnh hưởng.
 
-## Kiểm tra chốt Ngày 2 (08/12/2026, 13:41–13:46)
+## Kiểm tra chốt Ngày 4–7 (08/12/2026, 13:41–13:46)
 
 Log `evidence/local/day2-final-log-20261208.txt`, APK DuelBalance.
 
@@ -171,10 +171,10 @@ Log `evidence/local/day2-final-log-20261208.txt`, APK DuelBalance.
 **Thử bản Final2 (13:55–13:59)**, log `evidence/local/day2-final3-log-20261208.txt`:
 - Đặt sân AR 12 lần, Đặt lại 8 lần, chuyển sang 3D 8 lần xen kẽ: **0 lỗi neo**, không exception nào ngoài `AssetPackManager` có sẵn.
 - Bạn xác nhận ảnh AI 28×28 trên HUD giống hình vẽ, và Xóa nét xóa được.
-- EditMode batchmode 64/65 (fail vẫn là test shader Ngày 1).
-- Chơi liên tục ≥ 10 phút chưa đạt (lần cuối 5 phút vì hết thời gian); chuyển theo dõi sang Ngày 3.
+- EditMode batchmode 64/65 (fail vẫn là test shader Ngày 1–3).
+- Chơi liên tục ≥ 10 phút chưa đạt (lần cuối 5 phút vì hết thời gian); chuyển theo dõi sang Ngày 8–9.
 
-## Chốt Ngày 2 (08/12/2026)
+## Chốt Ngày 4–7 (08/12/2026)
 
 Đã xong:
 - Gameplay offline phòng thủ Dễ/Khó (quái nhiều hướng, quái khủng màn 8–10) và đấu với bot.
@@ -190,6 +190,6 @@ Còn mở sang ngày sau:
 - Phiên chơi liên tục ≥ 10 phút.
 - Tia chớp nhận diện yếu.
 - Sát thương phụ thuộc tốc độ vẽ.
-- Lỗi lifecycle Leave P2 (Ngày 1).
+- Lỗi lifecycle Leave P2 (Ngày 1–3).
 
 APK chốt: `builds/Android/Runebound-Day2-Game-Final2.apk`.

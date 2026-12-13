@@ -142,11 +142,23 @@ Mỗi lần chạy tạo một thư mục mới trong `ml/artifacts/` gồm `run
 
 Lệnh đấu tự động cần server đang chạy ở `127.0.0.1:8000` (Cách 1 hoặc Cách 2), hoặc truyền `--server wss://runebound-server.onrender.com`.
 
+## Tiến độ
+
+Sau giai đoạn khảo sát (M0), phần xây dựng sản phẩm làm trong 11 ngày, từ 02/12 đến 12/12/2026, chia 4 giai đoạn (giống Bảng A.1 của báo cáo). Mỗi giai đoạn có kế hoạch và báo cáo nghiệm thu riêng trong `docs/`; tên file và tên nhánh vẫn giữ `DAY1`–`DAY4` (`day1-acceptance` … `day4-graphics`), tương ứng bốn giai đoạn dưới đây. Ngày giờ ghi trong từng log kiểm thử là thời điểm chạy thật.
+
+| Giai đoạn | Thời gian | Nội dung chính | Tài liệu |
+|---|---|---|---|
+| Khảo sát (M0) | 30/11–01/12/2026 | Rà soát bản mẫu tham khảo, chọn kiến trúc, chuẩn bị môi trường Unity, MySQL, Docker | `docs/00`–`08` |
+| Ngày 1–3 | 02–04/12/2026 | Backend và cơ sở dữ liệu có TLS, thử nghiệm AR và mô hình ONNX trên điện thoại, kết nối TiDB Cloud | `docs/09`–`19` |
+| Ngày 4–7 | 05–08/12/2026 | Luật chơi offline, vẽ và nhận dạng rune, mức Dễ/Khó, quái khủng, đấu với bot, cân bằng theo kết quả chơi thật | `docs/20`–`22` |
+| Ngày 8–9 | 09–10/12/2026 | Chơi trực tuyến trong game, lưu kết quả trận lên cloud, hàng đợi khi mất mạng, kiểm thử tự động | `docs/23`–`24` |
+| Ngày 10–11 | 11–12/12/2026 | Triển khai server lên Render, chơi qua 4G, nâng cấp đồ họa sân và hiệu ứng, âm thanh, chuẩn bị demo | `docs/25`–`28` |
+
 ## Tài liệu
 
 - [Kịch bản demo 10 phút](docs/27_DEMO_SCRIPT.md)
 - [Checklist nghiệm thu và bằng chứng](docs/checklist.md)
-- Báo cáo từng ngày: [Ngày 2 gameplay](docs/20_DAY2_GAMEPLAY.md), [Ngày 3 multiplayer](docs/24_DAY3_MULTIPLAYER.md), [Ngày 4 cloud](docs/25_DAY4_PLAN.md)
+- Báo cáo theo giai đoạn: [Ngày 4–7 gameplay](docs/20_DAY2_GAMEPLAY.md), [Ngày 8–9 multiplayer](docs/24_DAY3_MULTIPLAYER.md), [Ngày 10–11 cloud](docs/25_DAY4_PLAN.md)
 - [Cloud TiDB](docs/19_DAY1_CLOUD_ACCEPTANCE.md), [MySQL local](docs/12_DAY1_MYSQL_LOCAL.md), [AR trên điện thoại](docs/15_DAY1_DEVICE_RETEST.md)
 - [Nhật ký tiến độ](docs/PROGRESS.md)
 

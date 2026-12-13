@@ -249,6 +249,6 @@ Nguyên nhân trực tiếp là API Java Play Asset Delivery không có trên cl
 - Hồi quy 38 EditMode, 4 case player PC và 26 tiêu chí thủ công Android–PC; không dùng kết quả baseline thay cho kết quả candidate.
 - Candidate PC/APK dev ở đường dẫn mới; giữ nguyên APK/hash và log baseline. Kiểm tra cleanup reverse và rooms về 0 sau thử.
 
-**M2: nghiệm thu AR riêng theo báo cáo 15**, trên APK AR Fix có sẵn: ARSession, plane/đặt sân, camera/render/input/fallback và ONNX. Kết quả NetworkLab không đóng gate AR hoặc gameplay Ngày 1. Chưa triển khai M1/M2 trong lượt phân tích này.
+**M2: nghiệm thu AR riêng theo báo cáo 15**, trên APK AR Fix có sẵn: ARSession, plane/đặt sân, camera/render/input/fallback và ONNX. Kết quả NetworkLab không đóng gate AR hoặc gameplay Ngày 1–3. Chưa triển khai M1/M2 trong lượt phân tích này.
 
 USB đã đủ kiểm thử chức năng phòng nên chưa có nhu cầu mở LAN/firewall/cloud hoặc đổi NSC. Theo yêu cầu người dùng, báo cáo và phạm vi trên được trình trước khi sửa source; chưa commit/push, build mới, cài dependency hoặc triển khai thay đổi. Commit tài liệu có thể đề xuất sau khi duyệt: `docs: record USB device acceptance and lifecycle RCA`.

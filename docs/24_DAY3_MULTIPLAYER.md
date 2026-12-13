@@ -1,4 +1,4 @@
-# Ngày 3 — Multiplayer trong game và lưu kết quả trận
+# Ngày 8–9 — Multiplayer trong game và lưu kết quả trận
 
 Nhánh `day3-multiplayer` (chưa commit). Kế hoạch: `23_DAY3_PLAN.md`. Bằng chứng nằm trong `evidence/local` (Git ignore).
 
@@ -7,7 +7,7 @@ Nhánh `day3-multiplayer` (chưa commit). Kế hoạch: `23_DAY3_PLAN.md`. Bằn
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
 | Test backend | **22/22 đạt** | `day3-pytest-20261210b.txt` |
-| EditMode | **74/75**. Test hỏng duy nhất là `ArenaShadersHaveActiveUrpForEveryQuality` (Ngày 1, chỉ hỏng khi chạy batchmode, đã ghi ở báo cáo 20) | `day3-editmode-20261210T*.xml` |
+| EditMode | **74/75**. Test hỏng duy nhất là `ArenaShadersHaveActiveUrpForEveryQuality` (Ngày 1–3, chỉ hỏng khi chạy batchmode, đã ghi ở báo cáo 20) | `day3-editmode-20261210T*.xml` |
 | Backend Docker → TiDB Cloud | **Đạt.** `docker-compose.cloud.yml` healthy. Gửi `POST` hai lần cùng UUID: lần đầu 201, lần sau 200, `GET` thấy đúng 1 bản ghi | `day3-tidb-docker-20261210.txt` |
 | Hai bản Windows cùng PC: trận đủ 120 s, bên chống thắng | **Đạt.** Cả hai bên kết thúc cùng kết quả. 1108 `state` gửi và nhận đủ (≈ 9,2 Hz), 80 phát bắn, 41 lượt thả. Lưu **1** bản ghi `winner=def` lên TiDB | `day3-match-20261210T131308Z/` |
 | Hai bản Windows: bên thả thắng | **Đạt.** Cổng thủng ở giây 28. Lưu **1** bản ghi `winner=att` | như trên |
@@ -68,7 +68,7 @@ Theo yêu cầu của bạn, đổi luật: rời trận thì bị xử thua, đ
 - Chưa đo FPS trên điện thoại khi gửi `state` 10 Hz. Điện thoại báo `low_memory` thường xuyên nhưng không bị đóng app.
 - Hộp thoại báo phòng đầy mới mới được kiểm tra qua code và log, chưa chụp màn hình.
 - Chưa chụp ảnh SQL Editor TiDB cho các trận hôm nay. Bản ghi được đọc lại qua `GET /api/runs` từ container nối TiDB: `DEFWI131308` (def), `ATTWI131308` (att).
-- Các việc mang từ Ngày 2 (phiên ≥ 10 phút, Tia chớp) cần điện thoại.
+- Các việc mang từ Ngày 4–7 (phiên ≥ 10 phút, Tia chớp) cần điện thoại.
 
 ## Bản build (dọn 10/12)
 

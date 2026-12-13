@@ -1,6 +1,6 @@
-# Ngày 1 — phân tích lỗi thiết bị và bản sửa
+# Ngày 1–3 — phân tích lỗi thiết bị và bản sửa
 
-Ngày kiểm tra: 06/12/2026. Phạm vi: lab AR/ONNX, CLI và Unity MCP. Không phát triển gameplay Ngày 2.
+Ngày kiểm tra: 06/12/2026. Phạm vi: lab AR/ONNX, CLI và Unity MCP. Không phát triển gameplay Ngày 4–7.
 
 ## Bằng chứng đầu vào
 
@@ -101,7 +101,7 @@ Base hiện tại: `032636b` (`feat: add Day 1 backend, MySQL TLS and AR lab`).
 
 ```powershell
 git add -- .gitignore docs/14_DAY1_DEVICE_FIX_RCA.md docs/15_DAY1_DEVICE_RETEST.md docs/PROGRESS.md docs/checklist.md tools/verify_day1_apk.py unity/Assets/_Runebound unity/Assets/Settings unity/ProjectSettings
-git commit -m "fix: repair Day 1 ARCore startup, input and rendering"
+git commit -m "fix: repair Ngày 1–3 ARCore startup, input and rendering"
 ```
 
 APK, log thiết bị và bằng chứng cục bộ được Git bỏ qua. Không thêm file env, private key hoặc log đăng nhập.

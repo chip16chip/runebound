@@ -1,4 +1,4 @@
-# APK AR/ONNX Ngày 1 — kết quả kiểm tra 06/12/2026
+# APK AR/ONNX Ngày 1–3 — kết quả kiểm tra 06/12/2026
 
 ## Kết quả
 
@@ -25,7 +25,7 @@ Build còn 361 cảnh báo, gồm các cảnh báo shader trong package Inferenc
 
 **Chưa kiểm tra trên điện thoại thật:** cài/chạy APK, cấp/từ chối quyền camera, dò mặt phẳng và giữ anchor khi di chuyển, inference ONNX trên POCO X4 GT. Có file APK không thay thế các bài thử này.
 
-Đây là lab AR/ONNX Ngày 1, chưa phải game hoàn chỉnh. Multiplayer giữa hai Unity client và Android–PC Wi-Fi vẫn chưa được nghiệm thu.
+Đây là lab AR/ONNX Ngày 1–3, chưa phải game hoàn chỉnh. Multiplayer giữa hai Unity client và Android–PC Wi-Fi vẫn chưa được nghiệm thu.
 
 ## Thử trên thiết bị khi sẵn sàng
 

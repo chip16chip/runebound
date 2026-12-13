@@ -41,7 +41,7 @@ Ràng buộc: điện thoại POCO X4 GT đã báo `low_memory` thường xuyên
 - [ ] **AR:** thêm bóng mờ (quad với texture tròn mờ) dưới sân và dưới từng quái; ẩn mặt phẳng phát hiện được (`DetectedPlane`) sau khi đã neo sân, để mặt bàn thật không bị phủ lưới.
 - [ ] **Sân 3D (fallback):** nền gradient xanh đêm thay skybox mặc định, sương nhẹ, một đèn chính hơi vàng và một đèn ven xanh; camera giữ góc nhìn hiện tại.
 
-Kiểm tra: ảnh trước/sau ở chế độ AR và 3D trên điện thoại, ảnh trên Windows; EditMode vẫn 83/84 (fail cũ là test shader Ngày 1).
+Kiểm tra: ảnh trước/sau ở chế độ AR và 3D trên điện thoại, ảnh trên Windows; EditMode vẫn 83/84 (fail cũ là test shader Ngày 1–3).
 
 ### P1. Quái, phép và hiệu ứng trúng đòn
 
@@ -86,7 +86,7 @@ Nếu demo vẫn là sáng 12/12: làm P0 và phần đạn/nổ của P1, rồi
 1. **FPS và bộ nhớ trên điện thoại:** nhiều `LineRenderer` + hạt + đèn có thể làm tụt FPS. Giảm bằng cách dùng chung vật liệu, một `ParticleSystem` cho mọi vụ nổ, không bật bóng đổ thời gian thực (dùng bóng giả bằng quad).
 2. **Tỷ lệ trong AR:** sân thật chỉ 0,6 × 0,9 m, chi tiết nhỏ hơn 1 cm sẽ không thấy. Kiểm tra trên điện thoại sau mỗi bước, không chỉ trong Editor.
 3. **Hồi quy multiplayer:** không động vào `MultiplayerLink`, `RoomProtocol`, `GameSession`; vẫn chạy lại 4 kịch bản sau P1.
-4. **Test shader Ngày 1** đang fail trong batchmode; không để nó che lỗi mới: so sánh đúng danh sách test fail trước/sau.
+4. **Test shader Ngày 1–3** đang fail trong batchmode; không để nó che lỗi mới: so sánh đúng danh sách test fail trước/sau.
 
 ## Quyết định của bạn
 

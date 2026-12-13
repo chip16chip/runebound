@@ -1,22 +1,22 @@
-# Kế hoạch Ngày 3 — Multiplayer trong game và lưu kết quả trận
+# Kế hoạch Ngày 8–9 — Multiplayer trong game và lưu kết quả trận
 
 Nhánh đề xuất: `day3-multiplayer`, tách từ `day2-gameplay` (commit `6e3d3e7`). Chỉ tick khi có kiểm tra thật (log, số liệu, ảnh).
 
 ## Mục tiêu
 
-Ngày 1 mới có lab mạng riêng (`Day1NetworkLab`, 26/26 qua USB). Ngày 2 mới có game offline đấu với bot. Ngày 3 ghép hai phần lại:
+Ngày 1–3 mới có lab mạng riêng (`Day1NetworkLab`, 26/26 qua USB). Ngày 4–7 mới có game offline đấu với bot. Ngày 8–9 ghép hai phần lại:
 
 1. Hai người chơi thật: một bên chống (vẽ rune) và một bên thả quái, chơi cùng phòng qua backend `/ws/{room}`.
 2. Kết thúc trận (offline và multiplayer) thì lưu kết quả vào MySQL qua `POST /api/runs`, và menu xem được 20 trận gần nhất.
 
-Không thuộc Ngày 3 (để Ngày 4): mạng công khai 4G/WSS, deploy container backend lên máy chủ cloud để hai máy ở hai mạng khác nhau chơi được (phần "Online" đầy đủ), bản release ký thật, bản Windows hoàn chỉnh để nộp, demo và báo cáo cuối.
+Không thuộc Ngày 8–9 (để Ngày 10–11): mạng công khai 4G/WSS, deploy container backend lên máy chủ cloud để hai máy ở hai mạng khác nhau chơi được (phần "Online" đầy đủ), bản release ký thật, bản Windows hoàn chỉnh để nộp, demo và báo cáo cuối.
 
 ## Hiện trạng liên quan
 
-- **Backend:** FastAPI có `/ws/{room}?role=def|att`, kiểm tra vai, năng lượng và tọa độ; `POST/GET /api/runs` đã chạy với MySQL local và TiDB Cloud (Ngày 1).
-- **Unity:** đã có `RoomSocket` và `RoomProtocol` (Ngày 1); `GameSession` đang offline, bot thay người chống.
-- **Lệch luật:** server vẫn tính giá quái theo reference `2 + tier/2`. Ngày 2 đã đổi trong game thành 2/3/4/6/10 và quái to phải thả xa cổng. Nếu không đồng bộ, server sẽ từ chối hoặc cho qua sai lượt thả.
-- **Lỗi mở từ Ngày 1:** `leave_ObjectDisposedException` khi rời phòng (P2).
+- **Backend:** FastAPI có `/ws/{room}?role=def|att`, kiểm tra vai, năng lượng và tọa độ; `POST/GET /api/runs` đã chạy với MySQL local và TiDB Cloud (Ngày 1–3).
+- **Unity:** đã có `RoomSocket` và `RoomProtocol` (Ngày 1–3); `GameSession` đang offline, bot thay người chống.
+- **Lệch luật:** server vẫn tính giá quái theo reference `2 + tier/2`. Ngày 4–7 đã đổi trong game thành 2/3/4/6/10 và quái to phải thả xa cổng. Nếu không đồng bộ, server sẽ từ chối hoặc cho qua sai lượt thả.
+- **Lỗi mở từ Ngày 1–3:** `leave_ObjectDisposedException` khi rời phòng (P2).
 
 ## Quyết định của bạn (08/12/2026)
 
@@ -35,7 +35,7 @@ Không thuộc Ngày 3 (để Ngày 4): mạng công khai 4G/WSS, deploy contain
 |---|---|---|
 | A. Giá quái 2/3/4/6/10 + giới hạn y ở server, test mới | xong (`backend/main.py`, `test_service.py`) | pytest 22/22 (`day3-pytest-20261210b.txt`) |
 | A. `docker-compose.cloud.yml` (backend Docker → TiDB, env lúc chạy) | xong | healthy; `POST` 201 rồi 200 cùng UUID, `GET` đúng 1 bản ghi (`day3-tidb-docker-20261210.txt`). Chưa có ảnh SQL Editor |
-| B. Sửa `leave_ObjectDisposedException` trong `RoomSocket` | xong, có `RoomSocketLeaveTests.cs` | EditMode 74/75 (lỗi duy nhất là test shader Ngày 1); rời giữa trận hai phía trên Windows: 0 exception. Điện thoại chưa thử |
+| B. Sửa `leave_ObjectDisposedException` trong `RoomSocket` | xong, có `RoomSocketLeaveTests.cs` | EditMode 74/75 (lỗi duy nhất là test shader Ngày 1–3); rời giữa trận hai phía trên Windows: 0 exception. Điện thoại chưa thử |
 | B. Menu Offline / Multiplayer, màn chờ | xong (`MatchController`, `MultiplayerLink`) | chạy qua chế độ tự chơi `-rb-match`; chưa có người bấm, chưa xem bằng mắt màn chờ, phòng đầy |
 | C. `GameSession.Remote` / `Mirror`, state 10 Hz, shot, end | xong, có `MultiplayerRulesTests.cs` | hai bản Windows: trận 120 s bên chống thắng (1108 `state`, 80 shot, 41 spawn), trận bên thả thắng |
 | C. Lỗi P1 server ngắt kết nối khi thả sát ngưỡng năng lượng | sửa server (bỏ qua lượt thả) và client (dư 0,25) | 4/4 kịch bản đạt sau khi sửa, 0 lượt thả bị bỏ qua |
@@ -44,9 +44,9 @@ Không thuộc Ngày 3 (để Ngày 4): mạng công khai 4G/WSS, deploy contain
 
 Còn lại: điện thoại–PC qua USB, ảnh SQL Editor TiDB, người thật bấm menu, mục F, commit.
 
-### Kế hoạch ngày 10/12 (đã làm bước 1–4 và phần tài liệu của bước 7, trừ ảnh SQL Editor ở bước 2 và commit; bước 5–6 chuyển sang Ngày 4)
+### Kế hoạch ngày 10/12 (đã làm bước 1–4 và phần tài liệu của bước 7, trừ ảnh SQL Editor ở bước 2 và commit; bước 5–6 chuyển sang Ngày 10–11)
 
-1. **Kiểm tra lại nền (khoảng 30 phút):** chạy pytest backend; chạy EditMode, xem riêng `MultiplayerRulesTests` và `RoomSocketLeaveTests`; xem lỗi shader Ngày 1 có phải lỗi cũ không, hay Ngày 3 làm hỏng.
+1. **Kiểm tra lại nền (khoảng 30 phút):** chạy pytest backend; chạy EditMode, xem riêng `MultiplayerRulesTests` và `RoomSocketLeaveTests`; xem lỗi shader Ngày 1–3 có phải lỗi cũ không, hay Ngày 8–9 làm hỏng.
 2. **Backend Docker → TiDB:** dựng `runebound-cloud`, health OK, `POST/GET /api/runs` từ container, mở SQL Editor TiDB thấy đúng bản ghi. Ghi lại log.
 3. **Hai bản Windows cùng PC (mục quan trọng nhất):** build lại nếu code đã đổi sau 08/12. Đánh 2 trận 120 giây đổi vai, mỗi bên thắng một lần. Mỗi trận phải ra đúng một bản ghi. Thử rời phòng giữa trận ở cả hai phía.
 4. Sửa lỗi phát hiện ở bước 3, rồi build lại APK.
@@ -54,7 +54,7 @@ Còn lại: điện thoại–PC qua USB, ảnh SQL Editor TiDB, người thật
 6. Nếu còn thời gian: mục F (chơi ≥ 10 phút, ảnh 28×28 Tia chớp).
 7. Đóng ngày: viết `24_DAY3_MULTIPLAYER.md`, cập nhật `checklist.md`, `PROGRESS.md`; commit khi bạn đồng ý.
 
-Điểm dừng tối thiểu nếu thiếu thời gian: xong bước 1–3 (multiplayer chạy thật trên PC + lưu TiDB). Bước 5 chuyển sang đầu Ngày 4.
+Điểm dừng tối thiểu nếu thiếu thời gian: xong bước 1–3 (multiplayer chạy thật trên PC + lưu TiDB). Bước 5 chuyển sang đầu Ngày 10–11.
 
 ## Việc cần làm
 
@@ -95,14 +95,14 @@ Còn lại: điện thoại–PC qua USB, ảnh SQL Editor TiDB, người thật
 - [x] Điện thoại (bên chống, AR) với PC (bên thả quái) qua USB, rồi đổi vai. (USB1, USB2, 10/12)
 - [x] Rời phòng giữa trận ở cả hai phía: không còn `ObjectDisposedException`. (Windows và điện thoại, 10/12; nút Home giữa trận trên điện thoại: phòng H1 đạt)
 - [x] Kết quả trận multiplayer xuất hiện ở `GET /api/runs` và trên TiDB Cloud (SQL Editor) đúng một bản ghi mỗi trận. (ảnh `evidence/local/cloud/day3-sqleditor.png`, 10/12: 7 dòng đầu khớp API theo id)
-- [ ] (Nếu bạn duyệt) cùng Wi-Fi. Chưa duyệt, không làm ở Ngày 3.
+- [ ] (Nếu bạn duyệt) cùng Wi-Fi. Chưa duyệt, không làm ở Ngày 8–9.
 
-### F. Việc mang từ Ngày 2 (làm nếu còn thời gian)
+### F. Việc mang từ Ngày 4–7 (làm nếu còn thời gian)
 
-- [ ] Chơi liên tục ≥ 10 phút trên điện thoại (có thể gộp vào bài thử multiplayer). Chuyển sang Ngày 4.
-- [ ] Tia chớp nhận diện yếu: lấy ảnh 28×28 thật của Tia chớp trên điện thoại, so với dữ liệu train để tìm nguyên nhân. Chưa train lại khi chưa có số liệu. Chuyển sang Ngày 4.
+- [ ] Chơi liên tục ≥ 10 phút trên điện thoại (có thể gộp vào bài thử multiplayer). Chuyển sang Ngày 10–11.
+- [ ] Tia chớp nhận diện yếu: lấy ảnh 28×28 thật của Tia chớp trên điện thoại, so với dữ liệu train để tìm nguyên nhân. Chưa train lại khi chưa có số liệu. Chuyển sang Ngày 10–11.
 
-### G. Đóng Ngày 3
+### G. Đóng Ngày 8–9
 
 - [x] Ghi kết quả vào `24_DAY3_MULTIPLAYER.md`, cập nhật `checklist.md`, `PROGRESS.md`.
 - [x] Commit trên `day3-multiplayer` (bạn đồng ý 10/12): `8eea7f1` và commit đóng ngày.
@@ -115,7 +115,7 @@ Còn lại: điện thoại–PC qua USB, ảnh SQL Editor TiDB, người thật
 4. Thử hai bản Windows.
 5. Lưu kết quả và Trận gần đây.
 6. Build APK, thử điện thoại qua USB.
-7. Việc mang từ Ngày 2 → đóng ngày.
+7. Việc mang từ Ngày 4–7 → đóng ngày.
 
 ## Rủi ro
 

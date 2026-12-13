@@ -1,8 +1,8 @@
-# Ngày 1 — Unity PC và giao thức phòng
+# Ngày 1–3 — Unity PC và giao thức phòng
 
 ## 1. Phạm vi và nguồn chuẩn
 
-Nguồn chỉ đọc: `reference/server.py` và các hàm sendState/shoot/summon/onNet trong `reference/static/index.html`. Không dùng HTML cũ. Scene mới `Assets/_Runebound/Scenes/Day1NetworkLab.unity` là lab kiểm chứng phòng, truyền dữ liệu và vị trí 3D; không phải hoàn thiện gameplay/combat/vẽ/sát thương của Ngày 2.
+Nguồn chỉ đọc: `reference/server.py` và các hàm sendState/shoot/summon/onNet trong `reference/static/index.html`. Không dùng HTML cũ. Scene mới `Assets/_Runebound/Scenes/Day1NetworkLab.unity` là lab kiểm chứng phòng, truyền dữ liệu và vị trí 3D; không phải hoàn thiện gameplay/combat/vẽ/sát thương của Ngày 4–7.
 
 Scene AR/ONNX và APK `Runebound-Day1-Fix.apk` được giữ riêng. Lab mạng dùng Newtonsoft và ClientWebSocket đã có sẵn trong Unity; không cài/nâng package.
 

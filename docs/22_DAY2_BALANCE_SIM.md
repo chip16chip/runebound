@@ -1,4 +1,4 @@
-# Ngày 2 — Mô phỏng sát thương và cân bằng (07/12/2026)
+# Ngày 4–7 — Mô phỏng sát thương và cân bằng (07/12/2026)
 
 Chạy không cần Unity: `tools/balance_sim` biên dịch trực tiếp `GameRules.cs` + `GameSession.cs` (bản đang có trên nhánh `day2-gameplay`) bằng .NET 10, mô phỏng bước 1/60 s, 300 trận mỗi cấu hình, seed cố định.
 

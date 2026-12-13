@@ -1,6 +1,6 @@
 # Khảo sát theo prompt mới — 06/12/2026
 
-Đã được người dùng duyệt triển khai Ngày 1. Prompt mới được ưu tiên khi khác M0; `reference/` là chuẩn luật chơi và giao thức, chỉ đọc. `unity/runebound_demo_with_menu.html` là bản cũ, giữ nguyên và không dùng đối chiếu.
+Đã được người dùng duyệt triển khai Ngày 1–3. Prompt mới được ưu tiên khi khác M0; `reference/` là chuẩn luật chơi và giao thức, chỉ đọc. `unity/runebound_demo_with_menu.html` là bản cũ, giữ nguyên và không dùng đối chiếu.
 
 ## Hiện trạng và phần giữ lại
 
@@ -25,7 +25,7 @@
 - 5.000 ảnh/lớp, split 80/10/10, seed 42. ONNX trả logits; Unity softmax, ngưỡng >=0.7, bonus và damage đúng prompt. Tiền xử lý 28x28 phải được đối chiếu ảnh thực, giữ từng stroke riêng.
 - Server mẫu chỉ relay và ghi JSONL local, CORS mở toàn bộ. Backend mới cần validation, rate limit, MySQL/TLS và lưu một lần theo ID trận; GET trả 20 trận mới nhất. Không coi JSONL là cloud.
 - AR phải có plane detection, raycast, anchor và fallback; camera overlay mẫu không đạt tiêu chí AR.
-- Giữ tài liệu M0 để tham khảo lịch sử, thêm ghi chú phần đã được thay thế. Kế hoạch hiện tại là bốn ngày, có multiplayer và inference trong Unity.
+- Giữ tài liệu M0 để tham khảo lịch sử, thêm ghi chú phần đã được thay thế. Tiến độ hiện tại là 11 ngày (02–12/12/2026, chia 4 giai đoạn), có multiplayer và inference trong Unity.
 
 ## Rủi ro và kiểm chứng
 

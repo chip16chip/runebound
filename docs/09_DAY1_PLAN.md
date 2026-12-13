@@ -1,4 +1,4 @@
-# Ngày 1 — kế hoạch đã duyệt
+# Ngày 1–3 — kế hoạch đã duyệt
 
 ## Thứ tự ưu tiên
 
@@ -8,7 +8,7 @@
 4. Chạy train CPU trong .venv đồng thời: 5.000 ảnh mỗi lớp, seed 42, split 80/10/10; xuất runes.onnx thật, accuracy/confusion matrix và so khớp PyTorch–ONNX Runtime. Artifact mỗi lần train nằm trong thư mục mới.
 5. Thử ONNX trong Unity và trên điện thoại khi thiết bị sẵn sàng; hỗ trợ xem ảnh đầu vào 28x28 và thiếu model.
 6. Backend FastAPI/Docker/Compose và MySQL local; hai client PC cùng phòng, rồi điện thoại–PC cùng Wi-Fi. Giữ nguyên hợp đồng mạng reference, thêm validation và xử lý lỗi.
-7. Cập nhật kết quả thật: đạt/chưa đạt/chưa kiểm tra, file thay đổi, hướng dẫn chạy, phần người dùng làm tay và commit đề xuất. Dừng cuối Ngày 1.
+7. Cập nhật kết quả thật: đạt/chưa đạt/chưa kiểm tra, file thay đổi, hướng dẫn chạy, phần người dùng làm tay và commit đề xuất. Dừng cuối Ngày 1–3.
 
 ## Giới hạn đã thống nhất
 

@@ -110,9 +110,9 @@ git commit -m "chore: migrate Runebound project to standalone workspace"
 
 Không thêm `.env.mysql.local`, `.venv` hoặc `evidence/local` vào commit.
 
-## Cập nhật hiện tại — Ngày 1, 06/12/2026
+## Cập nhật hiện tại — Ngày 1–3, 06/12/2026
 
-- Người dùng đã duyệt kế hoạch Ngày 1, chiều cao tham chiếu 720 px và ghi chú tài liệu M0; xem `08_PROJECT_SURVEY.md`, `09_DAY1_PLAN.md`.
+- Người dùng đã duyệt kế hoạch Ngày 1–3, chiều cao tham chiếu 720 px và ghi chú tài liệu M0; xem `08_PROJECT_SURVEY.md`, `09_DAY1_PLAN.md`.
 - Reference đã đầy đủ, là chuẩn chỉ đọc. Bản HTML cũ không dùng đối chiếu.
 - Toolchain đã kiểm tra lại ngoài sandbox: Docker Desktop/Engine/Compose và Unity 6000.6.3f1, SDK/NDK/JDK có đủ; xem `10_DAY1_ENVIRONMENT.md`.
 - Đã kết nối MCP trực tiếp tới server loopback hiện có và xác nhận đúng project runebound/unity. Đã tạo `tools/unity_mcp.py`, không lưu session-token ra file.
@@ -148,18 +148,18 @@ Credential và chứng chỉ riêng đã được người dùng duyệt. Đã x
 
 File thay đổi chính trong checkpoint: `backend/main.py`, `backend/database.py`, `backend/tests/`, `docker-compose.yml`, `tools/run_backend_tests.py`, `tools/Prepare-DockerLocal.py`, `tools/Test-LocalDatabase.py`, các báo cáo 11–13, `checklist.md`, `PROGRESS.md`. Các file bí mật/cache được Git bỏ qua. Không sửa file reference hoặc HTML cũ.
 
-Chưa tự commit. Repository vẫn chưa có commit đầu tiên. Có thể gộp source Ngày 1 và bản chuyển dự án thành commit đầu tiên sau khi người dùng xem xét:
+Chưa tự commit. Repository vẫn chưa có commit đầu tiên. Có thể gộp source Ngày 1–3 và bản chuyển dự án thành commit đầu tiên sau khi người dùng xem xét:
 
 ```powershell
 git add -- .gitattributes .gitignore .dockerignore .env.mysql.example .env.docker.example README.md backend docker-compose.yml docs requirements tools ml/README.md ml/train_runes.py ml/data/raw/.gitkeep ml/data/processed/.gitkeep ml/artifacts/.gitkeep unity reference
-git commit -m "feat: add Day 1 backend, MySQL TLS and AR lab"
+git commit -m "feat: add Ngày 1–3 backend, MySQL TLS and AR lab"
 ```
 
-Không thêm `.env.docker.local`, `.env.mysql.local`, `.cache`, `.venv`, `evidence/local` hoặc build output. Các commit tách nhỏ theo từng mục được đề xuất trong các báo cáo chi tiết. Ngày 1 chưa nghiệm thu đầy đủ cho tới khi các bài thử Unity multiplayer và thiết bị thật hoàn tất.
+Không thêm `.env.docker.local`, `.env.mysql.local`, `.cache`, `.venv`, `evidence/local` hoặc build output. Các commit tách nhỏ theo từng mục được đề xuất trong các báo cáo chi tiết. Ngày 1–3 chưa nghiệm thu đầy đủ cho tới khi các bài thử Unity multiplayer và thiết bị thật hoàn tất.
 
-## Checkpoint sửa lỗi thiết bị Ngày 1 — 06/12/2026
+## Checkpoint sửa lỗi thiết bị Ngày 1–3 — 06/12/2026
 
-Lượt này chỉ dùng CLI và Unity MCP. Base Git hiện có là `032636b`; chưa stage hoặc commit bản sửa. Không phát triển gameplay Ngày 2.
+Lượt này chỉ dùng CLI và Unity MCP. Base Git hiện có là `032636b`; chưa stage hoặc commit bản sửa. Không phát triển gameplay Ngày 4–7.
 
 Người dùng đã thử APK cũ trên POCO X4 GT / Android 13: deployment/runtime/fallback đạt; ONNX đủ 6 lớp có 10/10 prediction và parity PASS, max error 2.86102295E-06. AR initialization lỗi, sân magenta và Enhanced Touch exception đã có bằng chứng trong log UTF-16 gốc. Những kết quả cũ này không được dùng làm PASS cho APK mới.
 
@@ -187,7 +187,7 @@ Bằng chứng cục bộ: `evidence/local/day1-fix-latest-build-report.json`, `
 
 Lỗi compile tạm CS0200 khi triển khai đã sửa; test clone không còn ghi trạng thái ONNX vào scene đóng gói. Ảnh async thiếu/cắt UI được kiểm tra lại bằng ảnh composited cuối frame. Cảnh báo shader/package còn lại đã ghi rõ; không che exception để giả lập thành công.
 
-Commit đề xuất: `fix: repair Day 1 ARCore startup, input and rendering`. Chưa chạy git add/commit/push. Ngày 1 vẫn chưa nghiệm thu AR thật hoặc Unity multiplayer; cần bằng chứng thử APK sửa trên POCO theo báo cáo 15.
+Commit đề xuất: `fix: repair Day 1 ARCore startup, input and rendering`. Chưa chạy git add/commit/push. Ngày 1–3 vẫn chưa nghiệm thu AR thật hoặc Unity multiplayer; cần bằng chứng thử APK sửa trên POCO theo báo cáo 15.
 
 ## Checkpoint Unity PC multiplayer và đề xuất LAN — 06/12/2026
 
@@ -212,7 +212,7 @@ Chi tiết PC và cách mở hai cửa sổ/tái chạy test: `16_DAY1_UNITY_MUL
 
 File sửa trong lượt chốt: `RoomProtocol.cs`, `Day1NetworkProbe.cs`, `RoomProtocolTests.cs`, các báo cáo 16, checklist và PROGRESS. Các metadata performance test bị test runner dọn đã được khôi phục từ HEAD chỉ khi file còn thiếu, không để lại xóa ngoài phạm vi. Reference, HTML cũ, model/training/inference và package manifest/lock không đổi so với HEAD; APK AR giữ hash `09f66621565191b78424ac889fd5cd63ea0b2ddf7688a9dc3370db97623b1c8e`.
 
-Commit đề xuất: `fix: validate Unity room synchronization and JSON numeric parity`. Chưa stage/commit/push; không đưa build output hoặc evidence/local vào Git. Ngày 1 vẫn chờ nghiệm thu APK sửa trên POCO và các tiêu chí thiết bị/AR nêu trong checklist.
+Commit đề xuất: `fix: validate Unity room synchronization and JSON numeric parity`. Chưa stage/commit/push; không đưa build output hoặc evidence/local vào Git. Ngày 1–3 vẫn chờ nghiệm thu APK sửa trên POCO và các tiêu chí thiết bị/AR nêu trong checklist.
 
 ## Checkpoint NetworkLab DEV và hướng dẫn USB — 06/12/2026
 
@@ -265,15 +265,15 @@ AssetPackManager: P3/thấp trong baseline. Kiểm tra Java bytecode Unity PlayA
 
 Đã cập nhật báo cáo 18 (kết quả thực, RCA, mức độ/ảnh hưởng, phương án và milestone), checklist và PROGRESS. Chỉ sửa ba tài liệu trong lượt này; không sửa source/test/ProjectSettings/Packages, không build hoặc chạy lại automated tests, không thay APK, cài dependency, đổi Manifest/cleartext/firewall/LAN/cloud hoặc triển khai. Không đọc Editor.log. APK baseline cục bộ vẫn SHA-256 `b748f937fad2835cedc674665a576bf6565e79b3acf80206bce010a15756cb52`.
 
-Milestone đề xuất chờ duyệt: **M1 harden lifecycle NetworkLab** trong RoomSocket/Day1NetworkLab và test liên quan; close có owner/deadline, idempotent Leave, theo dõi receive task, ngăn callback cũ làm hỏng phiên mới, phân biệt đóng dự kiến với lỗi thật. Candidate PC/APK ở đường dẫn mới, hồi quy 38 Editor + 4 PC case + 26 tiêu chí thiết bị; thêm stress đóng/nối lại. **M2 nghiệm thu AR riêng theo báo cáo 15** trên APK AR Fix hiện có. Không phát triển gameplay Day 2 và chưa thực hiện hai milestone này.
+Milestone đề xuất chờ duyệt: **M1 harden lifecycle NetworkLab** trong RoomSocket/Day1NetworkLab và test liên quan; close có owner/deadline, idempotent Leave, theo dõi receive task, ngăn callback cũ làm hỏng phiên mới, phân biệt đóng dự kiến với lỗi thật. Candidate PC/APK ở đường dẫn mới, hồi quy 38 Editor + 4 PC case + 26 tiêu chí thiết bị; thêm stress đóng/nối lại. **M2 nghiệm thu AR riêng theo báo cáo 15** trên APK AR Fix hiện có. Không phát triển gameplay Ngày 4–7 và chưa thực hiện hai milestone này.
 
 Theo yêu cầu người dùng, chờ xác nhận trước khi sửa source, commit/push hoặc triển khai. Commit tài liệu chỉ là đề xuất: `docs: record USB device acceptance and lifecycle RCA`.
 
 ## Checkpoint Cloud Verification & Acceptance — 06/12/2026
 
-Yêu cầu mới ưu tiên tiêu chí bắt buộc số 3 ngay trong Day 1: Cloud TLS + POST/GET thật + ảnh TEST-CLOUD trong quản trị. Việc xác minh dịch vụ Cloud hiện có và ghi bản thử được người dùng yêu cầu; không tạo cluster/tài nguyên tính phí, mở tunnel/firewall/LAN, đổi baseline hoặc triển khai. Các kế hoạch lịch sử chưa làm Cloud không dùng thay trạng thái hiện tại.
+Yêu cầu mới ưu tiên tiêu chí bắt buộc số 3 ngay trong Ngày 1–3: Cloud TLS + POST/GET thật + ảnh TEST-CLOUD trong quản trị. Việc xác minh dịch vụ Cloud hiện có và ghi bản thử được người dùng yêu cầu; không tạo cluster/tài nguyên tính phí, mở tunnel/firewall/LAN, đổi baseline hoặc triển khai. Các kế hoạch lịch sử chưa làm Cloud không dùng thay trạng thái hiện tại.
 
-Đã đọc backend/schema/API, Compose, tài liệu/evidence Day 1 và metadata cấu hình có che secret. `.env.mysql.local` tồn tại, Git ignore, các trường bắt buộc có giá trị, endpoint thuộc TiDB Cloud. Backend không tự load dotenv; runner kiểm chứng nạp file vào environment của chính nó. Docker 8000 vẫn dùng MYSQL_HOST=mysql/CA Docker local và không tự dùng file Cloud. Không tiết lộ hoặc sửa giá trị credential.
+Đã đọc backend/schema/API, Compose, tài liệu/evidence Ngày 1–3 và metadata cấu hình có che secret. `.env.mysql.local` tồn tại, Git ignore, các trường bắt buộc có giá trị, endpoint thuộc TiDB Cloud. Backend không tự load dotenv; runner kiểm chứng nạp file vào environment của chính nó. Docker 8000 vẫn dùng MYSQL_HOST=mysql/CA Docker local và không tự dùng file Cloud. Không tiết lộ hoặc sửa giá trị credential.
 
 Kết nối thật đạt: server `8.0.11-TiDB-v8.5.3-serverless`, TLSv1.3/TLS_AES_128_GCM_SHA256, CERT_REQUIRED và check_hostname=True, chọn đúng schema, SELECT 1 thành công. `MYSQL_SSL_CA` không đặt riêng nên dùng system trust; không tắt xác minh hoặc cài cert. Evidence: `evidence/local/cloud/20261206T103302605740Z/preflight.json`.
 
@@ -285,9 +285,9 @@ Evidence giữ cả FAIL: `api-cloud-20261206T103854950961Z.json`, `api-cloud-20
 
 Trạng thái trước bootstrap của người dùng: Cloud Configuration PENDING (schema bootstrap), TLS PASS, POST FAIL503/1142, GET PENDING, TEST-CLOUD Persistence PENDING, Admin Screenshot PENDING. Hướng dẫn chọn đúng cluster/database, bootstrap, truy vấn theo UUID và lưu ảnh đã che tại `evidence/local/cloud/TEST-CLOUD-admin-redacted.png` nằm trong `19_DAY1_CLOUD_ACCEPTANCE.md`. Chỉ đánh dấu ảnh PASS sau khi có và đã xem ảnh thật.
 
-Đối chiếu Day 1: môi trường/build/ML/local backend và 4 PC case/26 USB criteria vẫn đạt trong phạm vi đã ghi. ONNX phone cũ đạt; APK AR Fix còn chờ kiểm thử AR/anchor/input/render/ONNX trên thiết bị theo báo cáo 15. Blocker Cloud cụ thể là quyền CREATE; còn thiếu ảnh quản trị và gate AR/device. Leave P2/AssetPackManager P3 giữ nguyên RCA/đề xuất trước, không tự sửa nguồn hoặc phủ nhận USB PASS. Gameplay đầy đủ, WSS/4G và triển khai public không được suy ra đạt hoặc tự mở rộng phạm vi.
+Đối chiếu Ngày 1–3: môi trường/build/ML/local backend và 4 PC case/26 USB criteria vẫn đạt trong phạm vi đã ghi. ONNX phone cũ đạt; APK AR Fix còn chờ kiểm thử AR/anchor/input/render/ONNX trên thiết bị theo báo cáo 15. Blocker Cloud cụ thể là quyền CREATE; còn thiếu ảnh quản trị và gate AR/device. Leave P2/AssetPackManager P3 giữ nguyên RCA/đề xuất trước, không tự sửa nguồn hoặc phủ nhận USB PASS. Gameplay đầy đủ, WSS/4G và triển khai public không được suy ra đạt hoặc tự mở rộng phạm vi.
 
-**Kết luận: Day 1 chưa đủ nghiệm thu, chưa xác nhận chuyển Day 2.** Chỉ cập nhật tài liệu 19, checklist, PROGRESS và evidence kiểm chứng; không commit/push. File prompt gốc không tìm thấy ở đường dẫn cũ; việc đối chiếu dựa trên kế hoạch 09 đã duyệt, checklist/evidence và yêu cầu hiện tại. Lỗi đọc thiếu tài liệu/quoting trước thực thi được xử lý trong phạm vi, không làm phát sinh thay đổi dữ liệu.
+**Kết luận: Ngày 1–3 chưa đủ nghiệm thu, chưa xác nhận chuyển Ngày 4–7.** Chỉ cập nhật tài liệu 19, checklist, PROGRESS và evidence kiểm chứng; không commit/push. File prompt gốc không tìm thấy ở đường dẫn cũ; việc đối chiếu dựa trên kế hoạch 09 đã duyệt, checklist/evidence và yêu cầu hiện tại. Lỗi đọc thiếu tài liệu/quoting trước thực thi được xử lý trong phạm vi, không làm phát sinh thay đổi dữ liệu.
 
 ### Tiếp diễn sau bootstrap Cloud — hoàn tất 17:55:16, 06/12/2026
 
@@ -301,7 +301,7 @@ Evidence cuối: `evidence/local/cloud/20261206T103302605740Z/api-cloud-20261206
 
 Trạng thái cập nhật: **Cloud Configuration PASS, TLS PASS, POST PASS, GET PASS, TEST-CLOUD Persistence PASS, Admin Screenshot PENDING**. Lỗi 1142 được giải quyết bằng bootstrap của người dùng; giữ nguyên các evidence FAIL trước đó. Lượt cuối không cần retry kết nối. Đã hướng dẫn chụp SQL Editor có dòng TEST-CLOUD, che host/mật khẩu/connection string/tài khoản và lưu `evidence/local/cloud/TEST-CLOUD-admin-redacted.png`; chưa đánh dấu ảnh PASS khi chưa có ảnh thật.
 
-Báo cáo 19 và checklist đã cập nhật theo kết quả cuối. **Day 1 vẫn chưa đủ nghiệm thu** vì ảnh Cloud bắt buộc còn thiếu và AR/device gate của APK Fix chưa được xác minh. Baseline USB 26/26 được bảo toàn; không tự thực hiện milestone sửa lifecycle hoặc phát triển gameplay Day 2. Chưa commit/push hoặc triển khai thêm.
+Báo cáo 19 và checklist đã cập nhật theo kết quả cuối. **Ngày 1–3 vẫn chưa đủ nghiệm thu** vì ảnh Cloud bắt buộc còn thiếu và AR/device gate của APK Fix chưa được xác minh. Baseline USB 26/26 được bảo toàn; không tự thực hiện milestone sửa lifecycle hoặc phát triển gameplay Ngày 4–7. Chưa commit/push hoặc triển khai thêm.
 
 Kiểm tra bảo toàn cuối: 142 file source/config/credential/artifact/log được đối chiếu hash, không thay đổi; diff source hiện có giữ nguyên. Evidence Cloud được kiểm tra không chứa host/password từ cấu hình; summary `acceptance-summary-20261206T110033026305Z.json` ghi đúng 5 PASS/ảnh PENDING. Không tìm thấy ảnh quản trị trong các evidence/project images hiện có; không dùng ảnh Editor AR hoặc confusion matrix thay bằng chứng TiDB.
 
@@ -313,7 +313,7 @@ Người dùng cung cấp ảnh SQL Editor TiDB Cloud thật. Đã xem và đố
 
 Review và trạng thái 6/6: `evidence/local/cloud/20261206T103302605740Z/admin-screenshot-review-20261206T111208090287Z.json`. Giữ summary 5/6 cũ làm lịch sử, không ghi đè evidence. Lượt này không chạy lại kết nối/POST/GET, không thay dữ liệu Cloud, source, cấu hình hay APK; không commit/push.
 
-Báo cáo 19/checklist đã cập nhật. **Task ảnh Cloud hoàn thành; Day 1 còn gate AR/device trên APK Fix theo báo cáo 15.** Baseline USB 26/26 giữ nguyên; Leave Room P2 tiếp tục theo dõi/chờ duyệt milestone sửa, AssetPackManager P3 không tự nâng thành blocker. Commit tài liệu chỉ đề xuất: `docs: accept TiDB Cloud verification with admin screenshot`.
+Báo cáo 19/checklist đã cập nhật. **Task ảnh Cloud hoàn thành; Ngày 1–3 còn gate AR/device trên APK Fix theo báo cáo 15.** Baseline USB 26/26 giữ nguyên; Leave Room P2 tiếp tục theo dõi/chờ duyệt milestone sửa, AssetPackManager P3 không tự nâng thành blocker. Commit tài liệu chỉ đề xuất: `docs: accept TiDB Cloud verification with admin screenshot`.
 
 ### Nghiệm thu AR/device APK AR Fix — 23:35, 06/12/2026
 
@@ -321,11 +321,11 @@ Người dùng cắm POCO X4 GT qua USB. Đã cài đè `Runebound-Day1-Fix.apk`
 
 Giới hạn: phiên bền ~7 phút thay vì ~10 phút, người dùng chọn ghi nhận luôn. low_memory 48 lần trùng áp lực RAM toàn hệ thống, Unity allocated ổn định 62–72 MB, PSS ≈ 565 MiB. AssetPackManager P3 lặp lại ở mỗi lần khởi động.
 
-**Kết luận: gate AR/device đã PASS; Day 1 đạt đủ các gate bắt buộc.** Chỉ cập nhật báo cáo 15, checklist, PROGRESS và thêm log evidence; không sửa source/APK/cấu hình, không commit/push. Commit tài liệu đề xuất: `docs: accept Day 1 AR Fix device test on POCO X4 GT`.
+**Kết luận: gate AR/device đã PASS; Ngày 1–3 đạt đủ các gate bắt buộc.** Chỉ cập nhật báo cáo 15, checklist, PROGRESS và thêm log evidence; không sửa source/APK/cấu hình, không commit/push. Commit tài liệu đề xuất: `docs: accept Day 1 AR Fix device test on POCO X4 GT`.
 
-## Ngày 2 — Gameplay lõi offline (07/12/2026)
+## Ngày 4–7 — Gameplay lõi offline (07/12/2026)
 
-Người dùng duyệt bản nháp kế hoạch Ngày 2 và yêu cầu commit Ngày 1 trước. Ngày 1 commit `fa23fb2` trên nhánh `day1-acceptance`; Ngày 2 làm trên nhánh `day2-gameplay`.
+Người dùng duyệt bản nháp kế hoạch Ngày 4–7 và yêu cầu commit Ngày 1–3 trước. Ngày 1–3 commit `fa23fb2` trên nhánh `day1-acceptance`; Ngày 4–7 làm trên nhánh `day2-gameplay`.
 
 Đã thêm luật chơi thuần C# (asmdef `Runebound.Gameplay`) port từ reference, rasterizer nét vẽ → 28×28 theo bố cục Quick Draw (thử bằng Python + onnxruntime trước: 6/6 hình mẫu nhận đúng), classifier ONNX, hiển thị quái/đạn trên ArenaRoot, menu/HUD/input runtime và scene `Day2Game` dựng từ bản sao Day1Lab. Lỗi Unity bỏ sót `GameController.cs` khỏi danh sách biên dịch (rsp không cập nhật dù đã reimport) được xử lý bằng cách đổi tên thành `MatchController.cs`.
 
@@ -342,28 +342,28 @@ Kiểm chứng: EditMode 60/60 PASS; Play mode Editor sân 3D chạy được v�
 
 - Sát thương `round(22 + 30c + 36·bonus)`; bỏ tăng HP/tốc độ theo màn, tier 0,4/màn, hồi cổng 25/màn; Dễ 0,7/0,7/1,2. Mức Dễ người chơi thật thắng 10/10, cổng 100 HP.
 - Mức Khó: quái vào từ rìa xa (độ sâu ngẫu nhiên), cạnh trái và phải; 3 tier ngẫu nhiên, ×1,2 quái; quái khủng cuối màn 8/9/10 (2/3/4 con, Rồng Con 388 HP, Vua Kẹo 575 HP, to ×1,7, chậm, trừ 20 HP). Lần chơi cuối: thua màn 10, hạ 2/9 quái khủng. Người dùng chốt giữ mức này.
-- Mô phỏng thêm hồ sơ người chơi theo log thật, lệnh `quick` và `waves`. EditMode 62/63 (test shader Ngày 1 chỉ fail ở batchmode). APK cuối `builds/Android/Runebound-Day2-Game-Boss2.apk`. Chi tiết `20_DAY2_GAMEPLAY.md`, `22_DAY2_BALANCE_SIM.md`.
+- Mô phỏng thêm hồ sơ người chơi theo log thật, lệnh `quick` và `waves`. EditMode 62/63 (test shader Ngày 1–3 chỉ fail ở batchmode). APK cuối `builds/Android/Runebound-Day2-Game-Boss2.apk`. Chi tiết `20_DAY2_GAMEPLAY.md`, `22_DAY2_BALANCE_SIM.md`.
 - Còn mở: vạch thẳng ngắn = Kiếm, chế độ đấu với bot lệch, Tia chớp nhận kém.
-- Lần 5 (08/12): chặn vạch thẳng = Kiếm bằng độ phức tạp tối thiểu 0,1 cho thưởng nhận diện. Cân bằng đấu với bot: giá quái 2/3/4/6/10, quái to phải thả xa cổng (`0,45 − 0,025·tier`), bot Dễ 26 dmg/1,6 s, Khó 40 dmg/0,85 s. Mô phỏng (`-- duel`): bot Dễ chỉ thắng người spam tier 0; bot Khó chỉ thua lối tier 9 + bầy tier 0 (60%). EditMode 64/65 (fail vẫn là test shader Ngày 1). APK `builds/Android/Runebound-Day2-Game-DuelBalance.apk` (SHA-256 `2ae71e6242ca7567…`), chơi thật: 4/4 vạch quẹt bị tính hình tự do; đấu bot Dễ đủ 120 s, bot thắng còn 20 HP.
-- Chốt Ngày 2 (08/12): sửa lỗi chuyển AR → 3D (`ARAnchor.OnDisable` gọi manager đã tắt). APK `Runebound-Day2-Game-Final2.apk` thử 12 lần đặt sân, 8 lần Đặt lại, 8 lần sang 3D, 0 lỗi. Bạn chốt công thức sát thương, giữ ảnh hưởng tốc độ vẽ và cân bằng hiện tại. EditMode 64/65. Còn mở sang Ngày 3: phiên ≥ 10 phút, Tia chớp nhận yếu.
+- Lần 5 (08/12): chặn vạch thẳng = Kiếm bằng độ phức tạp tối thiểu 0,1 cho thưởng nhận diện. Cân bằng đấu với bot: giá quái 2/3/4/6/10, quái to phải thả xa cổng (`0,45 − 0,025·tier`), bot Dễ 26 dmg/1,6 s, Khó 40 dmg/0,85 s. Mô phỏng (`-- duel`): bot Dễ chỉ thắng người spam tier 0; bot Khó chỉ thua lối tier 9 + bầy tier 0 (60%). EditMode 64/65 (fail vẫn là test shader Ngày 1–3). APK `builds/Android/Runebound-Day2-Game-DuelBalance.apk` (SHA-256 `2ae71e6242ca7567…`), chơi thật: 4/4 vạch quẹt bị tính hình tự do; đấu bot Dễ đủ 120 s, bot thắng còn 20 HP.
+- Chốt Ngày 4–7 (08/12): sửa lỗi chuyển AR → 3D (`ARAnchor.OnDisable` gọi manager đã tắt). APK `Runebound-Day2-Game-Final2.apk` thử 12 lần đặt sân, 8 lần Đặt lại, 8 lần sang 3D, 0 lỗi. Bạn chốt công thức sát thương, giữ ảnh hưởng tốc độ vẽ và cân bằng hiện tại. EditMode 64/65. Còn mở sang Ngày 8–9: phiên ≥ 10 phút, Tia chớp nhận yếu.
 
-### 10/12/2026 — Ngày 3: multiplayer trong game
+### 10/12/2026 — Ngày 8–9: multiplayer trong game
 
-- pytest 22/22, EditMode 74/75 (test hỏng vẫn là test shader Ngày 1 chỉ hỏng ở batchmode). Backend Docker → TiDB Cloud: POST 201, gửi lại 200, GET đúng 1 bản ghi.
+- pytest 22/22, EditMode 74/75 (test hỏng vẫn là test shader Ngày 1–3 chỉ hỏng ở batchmode). Backend Docker → TiDB Cloud: POST 201, gửi lại 200, GET đúng 1 bản ghi.
 - Thêm chế độ tự chơi `-rb-match` và `tools/test_day3_match.py`: hai bản Windows thật đánh với nhau. Bốn kịch bản đạt: bên chống thắng (120 s, 1108 state), bên thả thắng, bên chống rời, bên thả rời. Mỗi trận có kết quả lưu đúng 1 bản ghi TiDB; rời phòng không có exception.
 - Sửa lỗi P1: server đóng socket khi lượt thả đến sớm hơn lúc đủ năng lượng (do độ trễ mạng), làm hủy trận. Giờ server bỏ qua lượt đó, client online giữ dư 0,25 năng lượng.
-- Build `Runebound-Day3-Win3`, `Runebound-Day3-Online2.apk`. Còn lại: thử điện thoại–PC qua USB, ảnh TiDB SQL Editor, người chơi thật bấm menu, các việc mang từ Ngày 2. Chi tiết `24_DAY3_MULTIPLAYER.md`.
+- Build `Runebound-Day3-Win3`, `Runebound-Day3-Online2.apk`. Còn lại: thử điện thoại–PC qua USB, ảnh TiDB SQL Editor, người chơi thật bấm menu, các việc mang từ Ngày 4–7. Chi tiết `24_DAY3_MULTIPLAYER.md`.
 - Điện thoại–PC qua USB (APK `Online2`): USB1 (điện thoại chống AR, bên thả thắng), USB2 (đổi vai, bên chống thắng 120 s), mỗi trận 1 bản ghi. Bạn phát hiện lỗi P1: một bên bấm Menu giữa trận thì bên kia vẫn chơi tiếp. Đổi luật: rời trận (nút Rời trận hoặc app xuống nền) bị xử thua, đối thủ được báo và thắng, bên ở lại lưu kết quả; server ping WebSocket 5 s. Tự chơi Windows 4/4, điện thoại–PC F1/F2 đạt. Build `Win4`, `Runebound-Day3-Online3.apk`.
 - Sau commit `8eea7f1`: báo phòng đầy thành hộp thoại; trận không lưu được giữ trong `PlayerPrefs` và gửi lại khi mở game (`tools/test_day3_save.py` đạt); ảnh Trận gần đây; build `Win6`.
-- Đóng Ngày 3: ảnh SQL Editor TiDB khớp API; nút Home giữa trận trên điện thoại (H1) bị xử thua, PC thắng và lưu. APK cuối `Runebound-Day3-Final.apk`. Chuyển sang Ngày 4: chơi ≥ 10 phút trên điện thoại, Tia chớp, đo FPS khi gửi state 10 Hz, `low_memory` thường xuyên.
-- Cân bằng sau Ngày 3 (10/12): bạn thấy quái quá yếu khi bên chống spam. Trận 1v1 (online và đấu bot) máu quái ×1,5 (`GameRules.MonsterHpBoost`), sát thương bot ×1,5 (Dễ 39, Khó 60) để đấu bot giữ nguyên cân bằng (mô phỏng `duel 100` khớp trước khi sửa). Chế độ 10 màn giữ máu cũ: nếu tăng, mô phỏng Khó 0 % thắng với mọi kiểu người chơi (trước 65 % với người nhanh nhất). EditMode 74/75, 4/4 kịch bản multiplayer. Build `Win7`, `Runebound-Day3-HpBoost.apk` (SHA-256 `c9a3b6159f4dfdcc…`), chưa cài lên điện thoại.
+- Đóng Ngày 8–9: ảnh SQL Editor TiDB khớp API; nút Home giữa trận trên điện thoại (H1) bị xử thua, PC thắng và lưu. APK cuối `Runebound-Day3-Final.apk`. Chuyển sang Ngày 10–11: chơi ≥ 10 phút trên điện thoại, Tia chớp, đo FPS khi gửi state 10 Hz, `low_memory` thường xuyên.
+- Cân bằng sau Ngày 8–9 (10/12): bạn thấy quái quá yếu khi bên chống spam. Trận 1v1 (online và đấu bot) máu quái ×1,5 (`GameRules.MonsterHpBoost`), sát thương bot ×1,5 (Dễ 39, Khó 60) để đấu bot giữ nguyên cân bằng (mô phỏng `duel 100` khớp trước khi sửa). Chế độ 10 màn giữ máu cũ: nếu tăng, mô phỏng Khó 0 % thắng với mọi kiểu người chơi (trước 65 % với người nhanh nhất). EditMode 74/75, 4/4 kịch bản multiplayer. Build `Win7`, `Runebound-Day3-HpBoost.apk` (SHA-256 `c9a3b6159f4dfdcc…`), chưa cài lên điện thoại.
 - Dọn bản build (10/12): `builds/Android/Runebound-Latest.apk`, `builds/Windows/Runebound-Latest/` là bản duy nhất để chơi/demo; bản cũ chuyển vào `builds/_old/` (xem `builds/README.md`). Từ nay mỗi lần build mới thì bản trước vào `_old/`.
 
-## Ngày 4 — bắt đầu đêm 10–11/12/2026
+## Ngày 10–11 — bắt đầu đêm 10–11/12/2026
 
 - Kế hoạch: `25_DAY4_PLAN.md`. Chuẩn so sánh là game của bạn người dùng (server cloud hiện 2 người chơi, vào phòng bằng mã, không cần chung Wi-Fi), nên server game trên cloud thành việc bắt buộc.
 - Nhánh `day4-release`, chưa commit. Backend có `/status`, `/api/status`, `GET /api/rooms/{mã}`, đọc cổng `PORT`; pytest 25/25. Có `render.yaml`, chưa deploy.
-- Unity có Tạo phòng / Vào bằng mã / Sao chép mã; EditMode 83/84 (fail cũ: shader Ngày 1). Bản Windows Latest mới, 4/4 kịch bản multiplayer đạt. Chưa build APK.
+- Unity có Tạo phòng / Vào bằng mã / Sao chép mã; EditMode 83/84 (fail cũ: shader Ngày 1–3). Bản Windows Latest mới, 4/4 kịch bản multiplayer đạt. Chưa build APK.
 - Chờ người dùng: chọn nơi deploy, tạo repo GitHub và tài khoản Render, nhập biến TiDB trên dashboard.
 - 11/12 sáng: repo private `chip16chip/runebound`; server Render `https://runebound-server.onrender.com` chạy image Docker, nối TiDB. Lưu trận, WSS hai người, `/status` 2 người chơi, 4/4 kịch bản Windows qua cloud đều đạt. Game mặc định nối cloud; APK và Windows Latest mới. Chưa thử điện thoại 4G.
 - 11/12 00:46–00:52: điện thoại 4G (LTE, Wi-Fi tắt) với PC qua server Render, 3 trận vào bằng mã phòng, mỗi trận 1 bản ghi TiDB, `/status` hiện 2 người chơi (có ảnh). Bốn tiêu chí AR, Docker, Cloud, AI đều đã có bằng chứng thật. Chưa có phiên ≥ 10 phút.

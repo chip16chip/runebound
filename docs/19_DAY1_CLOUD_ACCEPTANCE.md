@@ -1,8 +1,8 @@
-# Day 1 — Cloud verification và nghiệm thu
+# Ngày 1–3 — Cloud verification và nghiệm thu
 
 ## 1. Kết luận hiện tại — 06/12/2026
 
-**Cloud bắt buộc số 3 đã hoàn tất: 6/6 tiêu chí PASS, gồm ảnh quản trị thật. Day 1 vẫn chờ nghiệm thu AR/device trên APK AR Fix.** Người dùng đã bootstrap `runebound.matches`; kiểm chứng tự động hoàn tất lúc **17:55:16 ngày 06/12/2026 (Asia/Saigon)**: POST 201, retry 200/created=false, GET 200 và SELECT bằng tiến trình/kết nối TLS mới đều đạt, count=1. Ảnh SQL Editor do người dùng cung cấp đã được xem và đối chiếu đúng bản ghi, lưu lúc **18:12:08** cùng ngày; không dùng kết quả Cloud thay cho AR/gameplay.
+**Cloud bắt buộc số 3 đã hoàn tất: 6/6 tiêu chí PASS, gồm ảnh quản trị thật. Ngày 1–3 vẫn chờ nghiệm thu AR/device trên APK AR Fix.** Người dùng đã bootstrap `runebound.matches`; kiểm chứng tự động hoàn tất lúc **17:55:16 ngày 06/12/2026 (Asia/Saigon)**: POST 201, retry 200/created=false, GET 200 và SELECT bằng tiến trình/kết nối TLS mới đều đạt, count=1. Ảnh SQL Editor do người dùng cung cấp đã được xem và đối chiếu đúng bản ghi, lưu lúc **18:12:08** cùng ngày; không dùng kết quả Cloud thay cho AR/gameplay.
 
 Yêu cầu Cloud bắt buộc số 3 hiện tại được ưu tiên hơn kế hoạch lịch sử để Cloud tới M4/không thao tác Cloud trong tài liệu 04/09. Lượt này chỉ dùng dịch vụ TiDB đã có và cấu hình hiện có; không tạo cluster/tài nguyên tính phí, mở mạng, đổi source hoặc triển khai backend công khai.
 
@@ -108,9 +108,9 @@ WHERE room = 'TEST-CLOUD'
 
 TiDB yêu cầu TLS xác minh danh tính khi dùng endpoint public; xem [TiDB connection guidance](https://docs.pingcap.com/ai/connect/). Evidence local hiện đã xác minh điều đó, nhưng ảnh quản trị và POST/GET vẫn là các gate riêng.
 
-## 7. Đối chiếu Day 1 và việc thực sự còn chặn
+## 7. Đối chiếu Ngày 1–3 và việc thực sự còn chặn
 
-| Gate Day 1 theo kế hoạch đã duyệt và yêu cầu mới | Trạng thái có bằng chứng | Phần còn thiếu |
+| Gate Ngày 1–3 theo kế hoạch đã duyệt và yêu cầu mới | Trạng thái có bằng chứng | Phần còn thiếu |
 | --- | --- | --- |
 | Docker/Unity/Android toolchain | PASS môi trường/build | Không cần cài thêm cho lượt Cloud |
 | Backend Docker và MySQL local TLS | PASS; 16 test cũ và ghi/đọc local thật; hiện hai container healthy | Không dùng thay bằng chứng TiDB |
@@ -119,10 +119,10 @@ TiDB yêu cầu TLS xác minh danh tính khi dùng endpoint public; xem [TiDB co
 | Hai Unity PC / Android–PC NetworkLab | PASS 4 case PC và 26/26 thủ công USB | Không coi là gameplay đầy đủ; USB thay bước thử LAN trước theo điều chỉnh đã duyệt |
 | APK AR Fix và AR plane/anchor thật | PASS build/file; APK cũ từng lỗi AR | Bản Fix chưa có bằng chứng device AR/anchor/render/input; làm theo báo cáo 15 |
 | Cloud bắt buộc số 3 | **PASS 6/6, có ảnh quản trị** | Không còn thiếu bằng chứng Cloud của bài TEST-CLOUD; giữ record/evidence |
-| Wi-Fi/4G/WSS, cloud-hosted backend, gameplay Day 2 | Chưa nghiệm thu | Không tự mở mạng/cloud hoặc biến phần việc ngày sau thành PASS từ NetworkLab |
+| Wi-Fi/4G/WSS, cloud-hosted backend, gameplay Ngày 4–7 | Chưa nghiệm thu | Không tự mở mạng/cloud hoặc biến phần việc ngày sau thành PASS từ NetworkLab |
 
-**Blocker Cloud 1142 đã được gỡ và ảnh quản trị đã đạt**, không sửa source hay mở quyền app. **Gate bằng chứng còn thiếu:** AR/device retest cho APK Fix. Lỗi kết nối 2013 trước đó chưa tái xuất hiện trong lượt tự động cuối; không khẳng định độ ổn định dài hạn từ một lượt PASS. File prompt gốc không còn ở đường dẫn đính kèm cũ; đối chiếu dựa trên `09_DAY1_PLAN.md`, checklist, các báo cáo/evidence và yêu cầu Cloud bắt buộc hiện tại, không tự thêm gameplay Day 2 vào gate Day 1.
+**Blocker Cloud 1142 đã được gỡ và ảnh quản trị đã đạt**, không sửa source hay mở quyền app. **Gate bằng chứng còn thiếu:** AR/device retest cho APK Fix. Lỗi kết nối 2013 trước đó chưa tái xuất hiện trong lượt tự động cuối; không khẳng định độ ổn định dài hạn từ một lượt PASS. File prompt gốc không còn ở đường dẫn đính kèm cũ; đối chiếu dựa trên `09_DAY1_PLAN.md`, checklist, các báo cáo/evidence và yêu cầu Cloud bắt buộc hiện tại, không tự thêm gameplay Ngày 4–7 vào gate Ngày 1–3.
 
 `leave_ObjectDisposedException` là lỗi P2 cần milestone sửa lifecycle đã đề xuất, chưa được duyệt sửa source; chưa có bằng chứng nó làm hỏng 26/26 chức năng USB nên không tự biến kết quả đó thành FAIL. AssetPackManager là known issue P3 không chặn chức năng đã thử. Không thêm dependency chỉ để bỏ log; xem báo cáo 18.
 
-**Kết luận: Cloud bắt buộc số 3 đã hoàn tất; Day 1 chưa đủ nghiệm thu vì AR/device trên APK Fix còn chờ.** Không suy ra gameplay, AR hoặc Wi-Fi/WSS đã đạt từ bằng chứng Cloud/NetworkLab. Không commit/push, xóa dữ liệu, đổi network/Manifest/cleartext, sửa source hoặc triển khai backend/tài nguyên Cloud mới trong lượt này. Commit tài liệu chỉ đề xuất: `docs: accept TiDB Cloud verification with admin screenshot`.
+**Kết luận: Cloud bắt buộc số 3 đã hoàn tất; Ngày 1–3 chưa đủ nghiệm thu vì AR/device trên APK Fix còn chờ.** Không suy ra gameplay, AR hoặc Wi-Fi/WSS đã đạt từ bằng chứng Cloud/NetworkLab. Không commit/push, xóa dữ liệu, đổi network/Manifest/cleartext, sửa source hoặc triển khai backend/tài nguyên Cloud mới trong lượt này. Commit tài liệu chỉ đề xuất: `docs: accept TiDB Cloud verification with admin screenshot`.

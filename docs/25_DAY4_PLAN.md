@@ -1,10 +1,10 @@
-# Kế hoạch Ngày 4 (ngày cuối): Online, bản nộp, demo và báo cáo
+# Kế hoạch Ngày 10–11 (giai đoạn cuối): Online, bản nộp, demo và báo cáo
 
 Nhánh đề xuất: `day4-release`, tách từ `day3-multiplayer` (commit `3dc2d94`). Chỉ tick khi có kiểm tra thật (log, số liệu, ảnh).
 
 ## Mục tiêu
 
-Ngày 3 đã có multiplayer chạy thật (hai bản Windows, điện thoại–PC qua USB) và lưu trận lên TiDB Cloud. Nhưng backend vẫn chạy trong Docker trên PC, nên hai máy chỉ chơi được với nhau khi cùng nối vào PC đó.
+Ngày 8–9 đã có multiplayer chạy thật (hai bản Windows, điện thoại–PC qua USB) và lưu trận lên TiDB Cloud. Nhưng backend vẫn chạy trong Docker trên PC, nên hai máy chỉ chơi được với nhau khi cùng nối vào PC đó.
 
 ### Chuẩn so sánh: game của bạn bạn (bạn mô tả 10/12)
 
@@ -12,7 +12,7 @@ Ngày 3 đã có multiplayer chạy thật (hai bản Windows, điện thoại�
 2. Không cần cùng Wi-Fi: mở app trên hai máy, một máy gửi **mã phòng**, máy kia nhập đúng mã là vào chơi.
 3. Tiêu chí bắt buộc: **AR, Docker (server multiplayer), Cloud (server), model AI/DL.**
 
-| Tiêu chí | Runebound hiện có | Còn thiếu cho Ngày 4 |
+| Tiêu chí | Runebound hiện có | Còn thiếu cho Ngày 10–11 |
 |---|---|---|
 | AR | Đạt trên POCO X4 GT: plane detection, raycast, anchor, fallback 3D | Thử lại trên APK cuối |
 | Model AI/DL | Đạt: CNN PyTorch 6 lớp, test 92,57%, ONNX chạy trong Unity trên điện thoại | Không |
@@ -21,7 +21,7 @@ Ngày 3 đã có multiplayer chạy thật (hai bản Windows, điện thoại�
 | Không cần cùng Wi-Fi | Chưa: điện thoại phải cắm USB vào PC (`adb reverse`) | Nối thẳng `wss://` tới server cloud, thử điện thoại 4G |
 | Mã phòng | Có ô nhập mã, nhưng người chơi phải tự nghĩ mã; `/health` chỉ đếm số phòng | Nút **Tạo phòng** sinh mã ngắn để gửi cho đối thủ; server đếm người chơi |
 
-Vì cả bốn tiêu chí đều bắt buộc, phần cloud **chuyển từ P1 lên P0**. Ngày 4 làm theo thứ tự:
+Vì cả bốn tiêu chí đều bắt buộc, phần cloud **chuyển từ P1 lên P0**. Ngày 10–11 làm theo thứ tự:
 
 1. **P0-a, buổi sáng:** server game Docker trên cloud, mã phòng, trang trạng thái người chơi, thử điện thoại 4G với PC.
 2. **P0-b, buổi chiều:** bản Windows và APK cuối, kịch bản demo đã tập, báo cáo cuối, gộp code vào `main`.
@@ -37,7 +37,7 @@ Nguyên tắc: **đóng băng tính năng sau buổi trưa.** Sau mốc đó ch�
 | Multiplayer | Đạt: hai bản Windows (tự chơi), điện thoại–PC qua USB | Chưa có hai mạng khác nhau; chưa có người bấm hai bản Windows bằng tay |
 | Lưu trận TiDB | Đạt, 1 bản ghi mỗi trận, có ảnh SQL Editor | Backend vẫn chạy trên PC |
 | Build | `builds/Windows/Runebound-Latest/`, `builds/Android/Runebound-Latest.apk` (commit `5752b61`) | Đều là bản development: HTTP/WS cleartext, chưa ký release |
-| Known issue | `low_memory` thường xuyên trên điện thoại (PSS ~476 MB), AssetPackManager P3, test shader Ngày 1 fail trong batchmode | Ghi vào báo cáo; không sửa nếu không chặn demo |
+| Known issue | `low_memory` thường xuyên trên điện thoại (PSS ~476 MB), AssetPackManager P3, test shader Ngày 1–3 fail trong batchmode | Ghi vào báo cáo; không sửa nếu không chặn demo |
 
 ## Đã làm đêm 10–11/12 (trong lúc bạn ngủ)
 
@@ -49,7 +49,7 @@ Nhánh `day4-release`, **chưa commit**. Không tạo tài khoản, không đẩ
 | Backend: `GET /api/rooms/{mã}` cho chức năng vào bằng mã: 404 nếu không có phòng, trả vai còn trống | trong 25/25 ở trên | như trên |
 | Dockerfile đọc cổng từ `PORT` (Render), mặc định 8000 cho Compose | Chạy image với `PORT=10000`: `/health`, `/api/status`, `/status` đều 200 | `evidence/local/day4-docker-port-20261211.txt` |
 | `render.yaml`: Web Service Docker, gói Free, vùng Singapore, health `/health`. 5 biến `MYSQL_*` nhập tay trên dashboard, không nằm trong repo | Chưa deploy | — |
-| Unity: `RoomCodes` (mã 5 ký tự, bỏ 0/O/1/I). Menu Online thêm **Tạo phòng (vai đang chọn)** và **Vào bằng mã** (hỏi server vai còn trống rồi tự chọn vai đó). Màn chờ hiện mã cỡ lớn kèm nút **Sao chép mã**. Mã sai hoặc phòng đủ người thì hiện hộp thoại báo lỗi | EditMode **83/84** (thêm 9 test `RoomCodesTests`); fail duy nhất vẫn là test shader Ngày 1 | `evidence/local/day4-editmode-20261211T000456.xml` |
+| Unity: `RoomCodes` (mã 5 ký tự, bỏ 0/O/1/I). Menu Online thêm **Tạo phòng (vai đang chọn)** và **Vào bằng mã** (hỏi server vai còn trống rồi tự chọn vai đó). Màn chờ hiện mã cỡ lớn kèm nút **Sao chép mã**. Mã sai hoặc phòng đủ người thì hiện hộp thoại báo lỗi | EditMode **83/84** (thêm 9 test `RoomCodesTests`); fail duy nhất vẫn là test shader Ngày 1–3 | `evidence/local/day4-editmode-20261211T000456.xml` |
 | Hồi quy multiplayer trên bản Windows mới | Build thành công; 4/4 kịch bản (`defwin`, `attwin`, `defleave`, `attleave`) đạt, 0 exception, mỗi trận 1 bản ghi TiDB | `evidence/local/day4-build-win-*.log`, `evidence/local/day3-match-20261210T171240Z/` |
 | Bản build | `builds/Windows/Runebound-Latest/` là bản mới; bản cũ chuyển vào `builds/_old/Windows/Runebound-Day3-Win7`. **Chưa build APK**: chờ có địa chỉ server cloud | `builds/README.md` |
 
@@ -65,7 +65,7 @@ Repo private `chip16chip/runebound` (5 nhánh). Render Blueprint từ nhánh `da
 | Lưu trận qua cloud | `POST` 201, gửi lại cùng UUID 200 `created=false`, `GET` đúng 1 bản ghi (phòng `TESTRENDER`) | như trên |
 | Hai người qua `wss://` (script Python) | `ready` cả hai, `spawn` chuyển sang bên kia sau 78 ms, rời phòng thì bên kia nhận `left`; `/api/status` trong trận: **players 2, playing 1** | như trên |
 | Hai bản Windows mới qua cloud | 4/4 kịch bản đạt, 0 exception, mỗi trận 1 bản ghi | `evidence/local/day3-match-20261210T173848Z/` |
-| Game mặc định nối cloud | Khóa lưu mới `runebound.server.day4`, nên máy đã lưu địa chỉ USB của Ngày 3 cũng chuyển sang cloud | `MatchController.cs` |
+| Game mặc định nối cloud | Khóa lưu mới `runebound.server.day4`, nên máy đã lưu địa chỉ USB của Ngày 8–9 cũng chuyển sang cloud | `MatchController.cs` |
 | Build | Windows và APK Latest mới (APK SHA-256 `ac77f9ce020012cc…`) | `builds/README.md` |
 
 ### Điện thoại 4G với PC qua cloud (00:46–00:52, 11/12)
@@ -79,8 +79,8 @@ POCO X4 GT dùng **LTE, Wi-Fi tắt** (`dumpsys connectivity`: `MOBILE[LTE]`, `w
 | `AF2G5` | PC | Điện thoại vào bằng mã, nhận Thả quái | Điện thoại rời app ở giây 4 (`app_paused`), bị xử thua; PC thắng | 1 bản ghi `def`, PC lưu |
 
 - Trang `/status` lúc đấu: **2 người chơi đang online, 1 trận đang đấu** (ảnh `evidence/local/cloud/day4-status-2players.png`). Bản ghi trạng thái mỗi 2 s khớp: phòng chờ 1 người, khi điện thoại vào thì `players 2, playing 1`.
-- Nhập sai mã (`AF2G6`, `H1` còn lưu từ Ngày 3): server trả 404, game báo không có phòng, không vào phòng trống.
-- Exception: chỉ có `AssetPackManager` (P3 đã biết từ Ngày 1). `low_memory` 36 lần trong log, app không bị đóng.
+- Nhập sai mã (`AF2G6`, `H1` còn lưu từ Ngày 8–9): server trả 404, game báo không có phòng, không vào phòng trống.
+- Exception: chỉ có `AssetPackManager` (P3 đã biết từ Ngày 1–3). `low_memory` 36 lần trong log, app không bị đóng.
 - Bằng chứng: `evidence/local/day4-phone-4g-20261211/` (`logcat.txt`, `status.txt`).
 - Chưa đạt: phiên chơi liên tục ≥ 10 phút (buổi này khoảng 6 phút).
 
@@ -131,8 +131,8 @@ Nếu đến 12:00 phần A chưa xong: tiếp tục tối đa đến 14:00 (vì
 
 ### C. Bản nộp (P0, đầu giờ chiều, sau mốc đóng băng)
 
-- [ ] Chạy hồi quy: pytest backend, EditMode (chấp nhận đúng 1 fail là test shader Ngày 1, ghi rõ).
-- [ ] Build Windows release (`builds/Windows/Runebound-Latest/`), mở bằng tay: menu, offline Dễ/Khó, Online vào server cloud, Trận gần đây. Xem bằng mắt màn chờ và hộp thoại phòng đầy (còn nợ từ Ngày 3), chụp ảnh.
+- [ ] Chạy hồi quy: pytest backend, EditMode (chấp nhận đúng 1 fail là test shader Ngày 1–3, ghi rõ).
+- [ ] Build Windows release (`builds/Windows/Runebound-Latest/`), mở bằng tay: menu, offline Dễ/Khó, Online vào server cloud, Trận gần đây. Xem bằng mắt màn chờ và hộp thoại phòng đầy (còn nợ từ Ngày 8–9), chụp ảnh.
 - [ ] Build APK release (ký nếu bạn chọn), cài lên POCO X4 GT, thử nhanh: AR đặt sân, vẽ 6 rune, một trận online với PC.
 - [ ] Ghi SHA-256, kích thước, commit của từng bản build. Bản cũ chuyển vào `builds/_old/` theo quy ước.
 - [ ] Kiểm tra repo sạch bí mật: `git log --all -- .env*`, quét chuỗi mật khẩu/host TiDB trong file sắp commit.
@@ -152,7 +152,7 @@ Nếu đến 12:00 phần A chưa xong: tiếp tục tối đa đến 14:00 (vì
 
 ### E. Báo cáo cuối và đóng dự án (P0, cuối ngày)
 
-- [ ] Viết `docs/26_DAY4_RELEASE.md`: kết quả Ngày 4 kèm bằng chứng, như các báo cáo ngày trước.
+- [ ] Viết `docs/26_DAY4_RELEASE.md`: kết quả Ngày 10–11 kèm bằng chứng, như các báo cáo ngày trước.
 - [ ] Viết `docs/FINAL_REPORT.md`: mục tiêu, kiến trúc, luật chơi, ML (dataset, model, metrics), backend/DB/cloud, AR, multiplayer, kiểm thử (bảng tổng hợp test và bài thử thiết bị), known issue, hướng phát triển. Lấy số liệu từ các báo cáo 09–26, không viết lại từ trí nhớ.
 - [ ] Cập nhật `README.md` (cách chạy backend, cài APK, chạy bản Windows, chạy test), `checklist.md` (cột trạng thái cuối), `PROGRESS.md`.
 - [ ] Commit trên `day4-release`, gộp lần lượt `day2-gameplay` → `day3-multiplayer` → `day4-release` vào `main` (khi bạn đồng ý), gắn tag `v1.0`.
@@ -167,7 +167,7 @@ Nếu đến 12:00 phần A chưa xong: tiếp tục tối đa đến 14:00 (vì
 | 12:00–13:00 | Nghỉ; phân tích ảnh Tia chớp nếu có | |
 | 13:00–15:00 | C: hồi quy, build release Windows/APK, thử bằng tay, chụp ảnh còn thiếu | SHA-256 hai bản build |
 | 15:00–16:30 | D: viết kịch bản demo, tập một lần | Demo ≤ 10 phút không vấp |
-| 16:30–18:30 | E: báo cáo Ngày 4, báo cáo cuối, README, checklist | |
+| 16:30–18:30 | E: báo cáo Ngày 10–11, báo cáo cuối, README, checklist | |
 | 18:30–19:00 | Commit, gộp `main`, tag `v1.0` (khi bạn đồng ý) | |
 
 Điểm dừng tối thiểu nếu thiếu thời gian: A (đủ bốn tiêu chí) + C + bản rút gọn của D và E. Bỏ trước: phần B, video dự phòng, các mục phụ trong báo cáo cuối.

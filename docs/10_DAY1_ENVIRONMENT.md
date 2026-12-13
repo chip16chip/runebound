@@ -1,4 +1,4 @@
-# Kết quả kiểm tra môi trường Ngày 1 — 06/12/2026
+# Kết quả kiểm tra môi trường Ngày 1–3 — 06/12/2026
 
 Đã chạy kiểm tra chỉ đọc ngoài sandbox, không cài phần mềm hệ thống. Kết quả quan sát:
 
@@ -20,11 +20,11 @@
 
 Lệnh trong sandbox trước đó không thấy các tiến trình ngoài sandbox. Kiểm tra ngoài sandbox đã xác nhận Editor và Docker đang chạy; không coi lần đọc thiếu tiến trình là phần mềm bị thiếu.
 
-Không cần cài thêm Docker, Editor hoặc module Android. Package Unity và dependency Python cho Ngày 1 được cài trong phạm vi dự án đã duyệt; chưa phải nghiệm thu backend, build hay model.
+Không cần cài thêm Docker, Editor hoặc module Android. Package Unity và dependency Python cho Ngày 1–3 được cài trong phạm vi dự án đã duyệt; chưa phải nghiệm thu backend, build hay model.
 
 ## Commit đề xuất — chưa chạy
 
 ```powershell
 git add -- README.md backend/README.md ml/README.md docs tools/unity_mcp.py
-git commit -m "docs: record Day 1 toolchain checks"
+git commit -m "docs: record Ngày 1–3 toolchain checks"
 ```

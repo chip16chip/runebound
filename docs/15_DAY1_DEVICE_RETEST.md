@@ -1,4 +1,4 @@
-# Cài và kiểm thử lại APK Ngày 1
+# Cài và kiểm thử lại APK Ngày 1–3
 
 APK đích: `C:\Users\Bao\Downloads\runebound\builds\Android\Runebound-Day1-Fix.apk`.
 
